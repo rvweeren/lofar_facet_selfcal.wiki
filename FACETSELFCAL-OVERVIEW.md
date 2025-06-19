@@ -1,9 +1,11 @@
 
 
 
-## Extraction of region of interest or splitting of corrected data.
+***
 
-### Extraction options in `facetselfcal`
+## Extraction of region of interest or splitting corrected data
+
+### Extraction options in facetselfcal
 
 There are **three options** for data extraction using `facetselfcal`:
 
