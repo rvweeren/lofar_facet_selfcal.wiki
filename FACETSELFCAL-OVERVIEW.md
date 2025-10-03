@@ -70,5 +70,5 @@ Or extract from the beginning:
 ```
 --remove-outside-center --remove-outside-center-box=0.5 --start=0 --stop=3
 ```
-This is useful if you already know your intended extraction region in advance (in this case, `--start=0 could be left out as it is the default).
+This is useful if you already know your intended extraction region in advance (in this case, `--start=0` could be left out as it is the default).
 
