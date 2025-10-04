@@ -1,3 +1,5 @@
+***
+
 ## Using the facetselfcal Python functions
 
 If facetselfcal is already installed in the Python path:
