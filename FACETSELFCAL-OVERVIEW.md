@@ -1,5 +1,17 @@
+## Using the facetselfcal Python functions
 
+If facetselfcal is already installed in the Python path:
+```
+from facetselfcal.main import *
+```
+For facetselfcal downloaded/copied to a specific location `/<path>/lofar_facet_selfcal/`: 
 
+(for example if you pulled the latest version from GitHub)
+```
+import sys
+sys.path.insert(1, "/<path>/lofar_facet_selfcal/")
+from facetselfcal.main import *
+```
 
 ***
 
