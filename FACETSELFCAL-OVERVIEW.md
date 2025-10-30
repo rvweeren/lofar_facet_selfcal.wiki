@@ -97,36 +97,55 @@ split_multidir_ms('yourSPDcalibrated.ms')
 This will produce measurement sets for all fields contained in the multi-source MS. The target field MS can then be self-calibrated with facetselfcal. The self-calibration usually consists of two main steps: direction-independent (DI) self-calibration and direction-dependent (DD) self-calibration. It is often beneficial to use the extract option after the DI self-calibration to reduce the field of view for DD self-calibration in order to speed up the processing. The extent to which the field of view can be reduced can differ significantly between fields and the observed frequency band.
 
 ### Direction-independent self-calibration
-For the UHF and L bands, automated processing is available.
+For the UHF and L bands, automated processing is available (for S-band see the manual example further below)
 
 ```python
-python /<path>/lofar_facet_selfcal/facetselfcal.py -i imageDI_yourtargetname --auto <yourtarget.ms>
+python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> --auto <yourtarget.ms>
 ```
 
 You can pass more than one target-field MS, provided that the pointing/phase centers are identical. You can combine the above with the extract option if you already know the required box size (see the [extraction section](#extraction-options-in-facetselfcal)). For example:
 
 ```python
-python /<path>/lofar_facet_selfcal/facetselfcal.py -i imageDI_yourtargetname --auto --remove-outside-center --remove-outside-center-box=2.5 <yourtarget.ms>
+python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> --auto --remove-outside-center --remove-outside-center-box=2.5 <yourtarget.ms>
 ```
 
 If you don't know the extraction box size beforehand, you can visually determine it from the last image produced by the self-calibration (i.e. `imageDI_yourtargetname-003-MFS-image.fits`). Then restart as:
 
 ```python
-python /<path>/lofar_facet_selfcal/facetselfcal.py -i imageDI_yourtargetname --auto --remove-outside-center --remove-outside-center-box=<value in degrees> --start=3 --stop=3 <yourtarget.ms>
+python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> --auto --remove-outside-center --remove-outside-center-box=<value in degrees> --start=3 --stop=3 <yourtarget.ms>
 ```
 
 Other options like using a DS9 region file or the `keepall` option are also possible (see the [extraction section](#extraction-options-in-facetselfcal)). The `keepall` option is relevant if you want to carry out DD self-calibration on the full field of view. You can also add more selfcal cycles for example by putting `--start=3 --stop=5`.
 
-A "manual" DI self-calibration for a 4K measurement set would look like:
+**Manual direction-independent self-calibration example:**
+
+A manual DI self-calibration for a 4K SDP-processed Measurement Set might look like:
 
 ```python
-python /<path>/lofar_facet_selfcal/facetselfcal.py -i imageDI_yourtargetname --forwidefield --noarchive \
+python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> --forwidefield --noarchive \
    --fitspectralpol=9 --solint-list="['1min']" --soltype-list="['scalarphase']" \
    --soltypecycles-list=[0] --smoothnessconstraint-list=[100.] --imsize=12000 --channelsout=12 \
    --niter=45000 --stop=3 --multiscale --useaoflagger --aoflagger-strategy=defaultMeerKAT_StokesQUV.lua \
    --multiscale-start=0 --parallelgridding=2 --msinnchan=3576 --msinstartchan=80 \
    --avgfreqstep=2 <yourtarget.ms>
 ```
+
+This is similar to what `--auto` does, but you may need to adjust the following parameters based on your Measurement Set and frequency band:
+
+- `--msinnchan=3576`: Number of channels to keep (after removing edge channels and before any averaging).
+- `--msinstartchan=80`: Number of channels to skip at the start (removes first 80 channels).
+- `--avgfreqstep=2`: Frequency averaging factor (e.g., 2 means every two channels are averaged).
+
+Choose these values depending on whether your data is already averaged, which edge channels were removed, and the observed frequency band. For full field-of-view DI self-calibration, keeping the data at 2K channel resolution is recommended. 4K is also fine but will require more processing time and disk space. Using only 1K channels may introduce bandwidth smearing for wide-field processing. If these parameters are not set, no averaging or channel removal is applied by default.
+
+**Band-specific suggestions:**
+
+- S + L-band: `--smoothnessconstraint-list=[100.]`
+- UHF-band: `--smoothnessconstraint-list=[50.]`
+- UHF + L-band: `--channelsout=12`
+- S-band: `--channelsout=8`
+
+The pixel scale is determined automatically, but you can set it manually with `--pixelscale=<value in arcsec>` if needed.
 
 ### Direction-dependent self-calibration
 For the UHF and L bands, experimental automated processing is available.
