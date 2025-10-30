@@ -149,3 +149,7 @@ The pixel scale is determined automatically, but you can set it manually with `-
 
 ### Direction-dependent self-calibration
 For the UHF and L bands, experimental automated processing is available.
+
+```python
+python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDD_yourtargetname> --auto --DDE --imsize=<imsize relevant to the DI extraction> <yourtarget_extracted.ms>
+```
