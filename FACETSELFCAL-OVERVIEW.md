@@ -148,8 +148,25 @@ Choose these values depending on whether your data is already averaged, which ed
 The pixel scale is determined automatically, but you can set it manually with `--pixelscale=<value in arcsec>` if needed.
 
 ### Direction-dependent self-calibration
-For the UHF and L bands, experimental automated processing is available.
+For the UHF and L bands, experimental automated direction-dependent processing is available:
 
 ```python
 python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDD_yourtargetname> --auto --DDE --imsize=<imsize relevant to the DI extraction> <yourtarget_extracted.ms>
 ```
+
+### Old MeerKAT L-band observations
+For older MeerKAT observations, if you download the SDP products, the data might not be fully calibrated; [for more information see here](https://skaafrica.atlassian.net/wiki/spaces/ESDKB/pages/338723406/SDP+pipelines+overview#History-and-Notes) for more information. This is relevant for observations before February 2020. These data can also be processed with facetselfcal, but this requires some additional steps involving a bandpass calibration and a flux-scale correction. These bandpass corrections should only be needed for old L-band observations, as UHF and S-band were not available before February 2020.
+
+How to obtain a bandpass and flux-scale correction:
+```bash
+python /<path>/lofar_facet_selfcal/facetselfcal.py -i imageDI_bandpass --bandpass --auto <yourbandpasscalibrator.ms>
+```
+
+This works automatically for the primary calibrators J1939-6342 and J0408-6545. The models for these calibrators will be set automatically for L-band based on the L-band models provided [here](https://github.com/ska-sa/katsdpcal/tree/master/katsdpcal/conf/sky_models). The above step will produce a bandpass H5 correction/solution file named `bandpass_skyselfcalcycle000_<yourbandpasscalibrator.ms>.copy.avg.h5` or similar. This file will also correct the flux-scale correction. It is possible that multiple H5 files are produced in case the MS is time split (which happens if a non-regular time axis is present in the MS). The one or more bandpass H5 files are input for the DI self-calibration step. To avoid clutter, it is easy to copy the bandpass H5 files to a separate directory, `/<path>/bandpass_h5/`.
+
+Then you can proceed as follows with the DI self-calibration:
+```python
+python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> --auto \
+   --preapplybandpassH5-list="['/<path>/bandpass_h5/*.h5']" <yourtarget.ms>
+```
+`--preapplybandpassH5-list` selects the bandpass correction H5 solution files. Multiple H5 files can be present, and the closest matching in time to the MS will be used with the wildcard pattern. This makes it easy if you have multiple MSs of your target field, where you can put all the bandpass H5 solutions in a specific location. It is also useful because if a bandpass calibrator was observed multiple times within an observing run, facetselfcal will produce multiple bandpass solutions and, by placing them all in a single location, it will pick the best matching one in time for you. You can also provide a list of individual H5 files or a single one if you want to force it to use a specific h5 bandpass solution file(s).
