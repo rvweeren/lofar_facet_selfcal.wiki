@@ -125,7 +125,8 @@ A manual DI self-calibration for a 4K SDP-processed Measurement Set might look l
 python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> --forwidefield --noarchive \
    --fitspectralpol=9 --solint-list="['1min']" --soltype-list="['scalarphase']" \
    --soltypecycles-list=[0] --smoothnessconstraint-list=[100.] --imsize=12000 --channelsout=12 \
-   --niter=45000 --stop=3 --multiscale --useaoflagger --aoflagger-strategy=defaultMeerKAT_StokesQUV.lua \
+   --niter=45000 --stop=3 --multiscale --useaoflagger --mask_extended \
+   --aoflagger-strategy=defaultMeerKAT_StokesQUV.lua \
    --multiscale-start=0 --parallelgridding=2 --msinnchan=3576 --msinstartchan=80 \
    --avgfreqstep=2 <yourtarget.ms>
 ```
@@ -153,6 +154,67 @@ For the UHF and L bands, experimental automated direction-dependent processing i
 ```python
 python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDD_yourtargetname> --auto --DDE --imsize=<imsize relevant to the DI extraction> <yourtarget_extracted.ms>
 ```
+
+Note that the default pixel sizes are 1.8, 1.0, and 0.5 arcseconds for UHF-, L-, and S-bands, respectively. These can be overridden using `--pixelscale=<value in arcsec>`.
+
+**Manual direction-dependent self-calibration example:**
+```python
+python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDD_yourtargetname> --DDE \
+   --imsize=<imsize relevant to the DI extraction> --avgfreqstep=2 --avgtimestep=2 \
+   --forwidefield --noarchive --fitspectralpol=9 --solint-list="['1min','30min']" \
+   --soltype-list="['scalarphase','scalarcomplexgain']" --soltypecycles-list=[0,1] \
+   --smoothnessconstraint-list=[100.,100.] --channelsout=12 --niter=45000 --multiscale \
+   --multiscale-start=0 --parallelgridding=4 --facetdirection=<directionstextfile> \
+   <yourtarget_extracted.ms>
+```
+
+The averaging parameters `--avgfreqstep=2 --avgtimestep=2` depend on your bandwidth and time smearing, and may need to be adjusted or removed.
+
+**Example of a basic directions file (plain text):**
+
+```
+#RA DEC start 
+106.9000292 50.0187607
+107.3961523 50.1839203
+108.0389647 50.1202813
+```
+
+The first line (header) is important and must match the number of columns. The columns are:
+- **RA**: Right Ascension of the direction
+- **DEC**: Declination of the direction
+
+Optional columns are:
+- **start**: Self-calibration cycle from which to include this direction (usually kept at `0`)
+- **solints**: list of solution intervals
+- **smoothness**: list of smoothness values
+- **soltypelist_includedir**: boolean list that controls whether a direction is included in the solve
+
+**Note:** At least two directions must be specified.
+
+Example of an advanced directions file with per-direction control:
+
+```
+#RA DEC start solints smoothness soltypelist_includedir
+106.9000292 50.0187607 0 ['1min','30min'] [100,100] [True,True]
+107.3961523 50.1839203 0 ['1min','60min'] [100,150] [True,True]
+108.0389647 50.1202813 0 ['2min','60min'] [100,100] [True,True]
+```
+
+When using this format:
+- The command-line arguments `--solint-list` and `--smoothnessconstraint-list` are ignored in favor of the per-direction values specified in the file.
+- The columns `solints`, `smoothness`, and `soltypelist_includedir` must have the same number of entries as `--soltype-list`.
+
+**Controlling direction inclusion per solution type:**
+
+The `soltypelist_includedir` column controls whether a direction is included in each solution type. For example:
+
+```
+107.3961523 50.1839203 0 ['1min','60min'] [100,150] [True,False]
+```
+
+This includes the direction in the `scalarphase` solve but excludes it from the `scalarcomplexgain` solve. When excluded, the direction is temporarily merged with the closest other direction within facetselfcal. If the soltypelist_includedir columns is not included in the directions file directions are always included.
+
+**Note:** Setting all values to `False` for a given solution type is not allowed, as there would be nothing to solve.
 
 ### Old MeerKAT L-band observations
 For older MeerKAT observations, if you download the SDP products, the data might not be fully calibrated; [for more information see here](https://skaafrica.atlassian.net/wiki/spaces/ESDKB/pages/338723406/SDP+pipelines+overview#History-and-Notes) for more information. This is relevant for observations before February 2020. These data can also be processed with facetselfcal, but this requires some additional steps involving a bandpass calibration and a flux-scale correction. These bandpass corrections should only be needed for old L-band observations, as UHF and S-band were not available before February 2020.
