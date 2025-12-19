@@ -17,41 +17,93 @@ from facetselfcal.main import *
 
 ## Basic direction-independent self-calibration settings
 
-facetselfcal performs iterative self-calibration cycles. In each cycle:
-1. Start from DATA (unchanged across cycles).
-2. Apply current model (MODEL_DATA) and solve per requested effects.
-3. Pre-apply each solution in sequence (perturbing the model).
-4. Produce updated CORRECTED_DATA at the end of the cycle.
+facetselfcal performs iterative self-calibration cycles. In each cycle, the following steps are executed:
 
-MODEL_DATA improves per cycle; DATA remains original.
+1. Start from the original DATA (this remains unchanged across all cycles).
+2. Apply the current sky model (MODEL_DATA) and solve for the requested calibration effects.
+3. Pre-apply each solution in sequence, progressively perturbing the model.
+4. Produce an updated CORRECTED_DATA at the end of the cycle.
 
-Key control parameters (lists must have matching lengths):
-- --soltype-list: Ordered solve types, e.g. --soltype-list="['scalarphase','scalarcomplexgain']".
-- --solint-list: Solution interval per type, e.g. --solint-list="['1min','30min']". Units: sec, min, hr, or an integer = number of integrations.
-- --smoothnessconstraint-list: Frequency smoothness kernel (MHz) per type, e.g. --smoothnessconstraint-list=[100.,150.]. Solutions are per channel but constrained to vary smoothly over the given scale.
-- --soltypecycles-list: First self-cal cycle (0-based) at which each type is included, e.g. --soltypecycles-list=[0,2] means:
-   cycle 0–1: only scalarphase
-   cycle ≥2: scalarphase then scalarcomplexgain (with the scalarphase pre-applied)
+With each cycle, the quality of MODEL_DATA improves, while DATA always remains the original measurement set.
 
-Cycle range:
-- --start: First cycle index (use 0 for a new run).
-- --stop: Last cycle index. A restart uses --start=\<previous stop\>.
 
-Common solution types:
-- scalarphase: Phase (XX & YY or RR & LL) combined to one Stokes I correction.
-- scalarcomplexgain: Amplitude + phase combined (Stokes I).
-- phaseonly: Separate phase per paralllel hand polarization (XX vs YY or RR vs LL).
-- complexgain: Separate amplitude + phase per ampltiude&phase polarization.
 
-Prefer scalar types when instrumental calibration is adequate; use per-polarization types only if required (e.g. differential Faraday rotation or missing instrumental terms).
+### Key control parameters
 
-Example:
+All parameter lists must have matching lengths, as entries are applied in order.
+
+- `--soltype-list`  
+  Ordered list of solution types to be solved for.  
+  Example:
+  `--soltype-list="['scalarphase','scalarcomplexgain']"`
+
+- `--solint-list`
+  Solution interval corresponding to each solution type.  
+  Example:
+  `--solint-list="['1min','30min']"`  
+  Units can be sec, min, hr, or an integer specifying the number of integrations.
+
+- `--smoothnessconstraint-list`  
+  Frequency smoothness constraint (in MHz) for each solution type.  
+  Example:
+  `--smoothnessconstraint-list=[100.,150.]`  
+  Solutions are computed per channel but constrained to vary smoothly over the specified frequency scale.
+
+- `--soltypecycles-list`  
+  Specifies the first self-calibration cycle (0-based) in which each solution type is enabled.  
+  Example:
+  `--soltypecycles-list=[0,2]`  
+  This corresponds to:
+  - Cycles 0–1: scalarphase only  
+  - Cycles ≥2: scalarphase followed by scalarcomplexgain  
+    (with the scalarphase solution pre-applied)
+
+
+
+### Cycle control
+
+- `--start`  
+  Index of the first self-calibration cycle. Use 0 for a fresh run.
+
+- `--stop`  
+  Index of the final self-calibration cycle.  
+  When restarting, set:
+  `--start=<previous stop>`
+
+
+
+### Common solution types
+
+- `scalarphase`  
+  Phase-only solution combining both polarizations  
+  (XX & YY or RR & LL → single Stokes I correction).
+
+- `scalarcomplexgain`  
+  Combined amplitude and phase solution in Stokes I.
+
+- `phaseonly`  
+  Phase-only solution solved separately per polarization  
+  (XX vs YY or RR vs LL).
+
+- `complexgain`  
+  Separate amplitude and phase solutions per polarization.
+
+Recommendation:  
+Prefer scalar solution types when instrumental calibration is already adequate.  
+Use per-polarization solutions only when necessary, for example:
+- Differential Faraday rotation
+- Missing or imperfect instrumental polarization terms
+
+### Example configuration
+```python
 --soltype-list="['scalarphase','scalarcomplexgain']" \
 --solint-list="['1min','30min']" \
 --smoothnessconstraint-list=[100.,150.] \
---soltypecycles-list=[0,2] --start=0 --stop=3
+--soltypecycles-list=[0,2] \
+--start=0 \
+--stop=3
+```
 ***
-
 
 ## Extraction of region of interest or splitting corrected data
 
