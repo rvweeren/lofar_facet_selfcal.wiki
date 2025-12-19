@@ -1,0 +1,95 @@
+
+## Processing uGMRT Data with facetselfcal
+
+***
+> [!WARNING]
+> uGMRT data processing with facetselfcal is still experimental
+
+
+---
+
+## 1. Import facetselfcal Functions
+
+First, import the necessary functions into your Python environment.
+
+**If facetselfcal is installed in your Python path:**
+```python
+from facetselfcal.main import *
+
+```
+
+**If you downloaded the facetselfcal to a specific location (e.g., from GitHub):**
+
+```python
+import sys
+# Update the path to your local directory
+sys.path.insert(1, "/<path>/lofar_facet_selfcal/")
+from facetselfcal.main import *
+
+```
+
+---
+
+## 2. Format Conversion (Optional)
+
+### Convert LTA to UVFITS
+
+If your uGMRT data is in `.lta` format, convert it to `UVFITS` first:
+
+```python
+convert_lta_to_uvfits('</path/to/ugmrtfile.lta>')
+
+```
+
+### Convert UVFITS to MeasurementSet (MS)
+
+To convert the `UVFITS` file to a CASA MeasurementSet:
+
+```python
+gmrt_uvfits2ms('<your.UVFITS>', '<your.ms>')
+
+```
+
+> [!NOTE]
+> This step requires a Singularity container with CASA installed. Alternatively, you can perform this conversion directly within CASA using the `importgmrt()` task.
+
+---
+
+## 3. Split Sources
+
+uGMRT observations often contain multiple sources (e.g., calibrators and targets). Use the following to split the multi-source MS into individual MS:
+
+```python
+split_multidir_ms('<your.ms>')
+
+```
+
+This will generate separate MS named `<your.ms>.<SOURCENAME>`.
+
+---
+
+## 4. Fix MeasurementSet Metadata
+
+Before further facetselfcal processing, you must fix several GMRT-specific issues. This step performs the following:
+
+1. Sorts data by increasing frequency (specifically for Band 3).
+2. Adds missing **RL** and **LR** polarization products if only **RR** and **LL** were recorded.
+3. Regularizes the time axis to be contiguous.
+4. Corrects various metadata inconsistencies.
+
+> [!CAUTION]
+> This script will **overwrite** your input MeasurementSet. Run this for both your **target field** and your **bandpass/primary calibrator(s)**.
+
+```bash
+python "/<path>/lofar_facet_selfcal/submods/fixuGMRT_revised.py" <your.ms.SOURCENAME>
+```
+
+***
+> [!NOTE]
+> The example below is for a band4 observations. Other bands require adjusted setting.
+
+##  Bandpass and flux-scale calibration 
+
+## Direction-independent self-calibration
+
+## Direction-dependent self-calibration
