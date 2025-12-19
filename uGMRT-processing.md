@@ -40,6 +40,7 @@ If your uGMRT data is in `.lta` format, convert it to `UVFITS` first:
 convert_lta_to_uvfits('</path/to/ugmrtfile.lta>')
 
 ```
+This conversion process utilizes a modified version of the functionality provided by **[SPAM](https://www.intema.nl/doku.php?id=huibintema:spam:start)**, developed by Huib Intema.
 
 ### Convert UVFITS to MeasurementSet (MS)
 
