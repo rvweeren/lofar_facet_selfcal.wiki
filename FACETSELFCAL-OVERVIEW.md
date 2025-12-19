@@ -54,7 +54,7 @@ All parameter lists must have matching lengths, as entries are applied in order.
   Example:
   `--soltypecycles-list=[0,2]`  
   This corresponds to:
-  - Cycles 0–1: scalarphase only  
+  - Cycles 0–1: scalarphase  
   - Cycles ≥2: scalarphase followed by scalarcomplexgain  
     (with the scalarphase solution pre-applied)
 
