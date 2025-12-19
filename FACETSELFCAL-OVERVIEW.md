@@ -15,6 +15,44 @@ from facetselfcal.main import *
 
 ***
 
+## Basic direction-independent self-calibration settings
+
+facetselfcal performs iterative self-calibration cycles. In each cycle:
+1. Start from DATA (unchanged across cycles).
+2. Apply current model (MODEL_DATA) and solve per requested effects.
+3. Pre-apply each solution in sequence (perturbing the model).
+4. Produce updated CORRECTED_DATA at the end of the cycle.
+
+MODEL_DATA improves per cycle; DATA remains original.
+
+Key control parameters (lists must have matching lengths):
+- --soltype-list: Ordered solve types, e.g. --soltype-list="['scalarphase','scalarcomplexgain']".
+- --solint-list: Solution interval per type, e.g. --solint-list="['1min','30min']". Units: sec, min, hr, or an integer = number of integrations.
+- --smoothnessconstraint-list: Frequency smoothness kernel (MHz) per type, e.g. --smoothnessconstraint-list=[100.,150.]. Solutions are per channel but constrained to vary smoothly over the given scale.
+- --soltypecycles-list: First self-cal cycle (0-based) at which each type is included, e.g. --soltypecycles-list=[0,2] means:
+   cycle 0–1: only scalarphase
+   cycle ≥2: scalarphase then scalarcomplexgain (with the scalarphase pre-applied)
+
+Cycle range:
+- --start: First cycle index (use 0 for a new run).
+- --stop: Last cycle index. A restart uses --start=\<previous stop\>.
+
+Common solution types:
+- scalarphase: Phase (XX & YY or RR & LL) combined to one Stokes I correction.
+- scalarcomplexgain: Amplitude + phase combined (Stokes I).
+- phaseonly: Separate phase per paralllel hand polarization (XX vs YY or RR vs LL).
+- complexgain: Separate amplitude + phase per ampltiude&phase polarization.
+
+Prefer scalar types when instrumental calibration is adequate; use per-polarization types only if required (e.g. differential Faraday rotation or missing instrumental terms).
+
+Example:
+--soltype-list="['scalarphase','scalarcomplexgain']" \
+--solint-list="['1min','30min']" \
+--smoothnessconstraint-list=[100.,150.] \
+--soltypecycles-list=[0,2] --start=0 --stop=3
+***
+
+
 ## Extraction of region of interest or splitting corrected data
 
 ### Extraction options in facetselfcal
@@ -62,8 +100,8 @@ No sources are removed; this simply splits off the `CORRECTED_DATA` column.
 ### What can you do with the `<MS basename>.subtracted` MS?
 
 Once you've created the `<MS basename>.subtracted` Measurement Set, you can:
-- Run another DI or DD `facetselfcal` cycle, or
-- Directly image it with tools like `WSClean` or `DDFacet`.
+- Perform another DI or DD `facetselfcal` cycle, or
+- Directly image it with tools like WSClean or DDFacet.
 
 ### Examples
 
@@ -165,7 +203,7 @@ python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDD_yourtargetname> -
    --soltype-list="['scalarphase','scalarcomplexgain']" --soltypecycles-list=[0,1] \
    --smoothnessconstraint-list=[100.,100.] --channelsout=12 --niter=45000 --multiscale \
    --multiscale-start=0 --parallelgridding=4 --facetdirection=<directionstextfile> \
-   <yourtarget_extracted.ms>
+   --mask_extended <yourtarget_extracted.ms>
 ```
 
 The averaging parameters `--avgfreqstep=2 --avgtimestep=2` depend on your bandwidth and time smearing, and may need to be adjusted or removed.
@@ -173,7 +211,7 @@ The averaging parameters `--avgfreqstep=2 --avgtimestep=2` depend on your bandwi
 **Example of a basic directions file (plain text):**
 
 ```
-#RA DEC start 
+#RA DEC 
 106.9000292 50.0187607
 107.3961523 50.1839203
 108.0389647 50.1202813
@@ -224,7 +262,7 @@ How to obtain a bandpass and flux-scale correction:
 python /<path>/lofar_facet_selfcal/facetselfcal.py -i imageDI_bandpass --bandpass --auto <yourbandpasscalibrator.ms>
 ```
 
-This works automatically for the primary calibrators J1939-6342 and J0408-6545. The models for these calibrators will be set automatically for L-band based on the L-band models provided [here](https://github.com/ska-sa/katsdpcal/tree/master/katsdpcal/conf/sky_models). The above step will produce a bandpass H5 correction/solution file named `bandpass_skyselfcalcycle000_<yourbandpasscalibrator.ms>.copy.avg.h5` or similar. This file will also correct the flux-scale correction. It is possible that multiple H5 files are produced in case the MS is time split (which happens if a non-regular time axis is present in the MS). The one or more bandpass H5 files are input for the DI self-calibration step. To avoid clutter, it is easy to copy the bandpass H5 files to a separate directory, `/<path>/bandpass_h5/`.
+This works automatically for the primary calibrators J1939-6342 and J0408-6545. The models for these calibrators will be set for L-band based on models provided [here](https://github.com/ska-sa/katsdpcal/tree/master/katsdpcal/conf/sky_models). The above step will produce a bandpass H5 correction/solution file named `bandpass_skyselfcalcycle000_<yourbandpasscalibrator.ms>.copy.avg.h5` or similar. This file will also contain the flux-scale correction. It is possible that multiple H5 files are produced in case the MS is time split (which happens if a non-regular time axis is present in the MS). The one or more bandpass H5 files are input for the DI self-calibration step. To avoid clutter, it is easy to copy the bandpass H5 files to a separate directory, `/<path>/bandpass_h5/`.
 
 Then you can proceed as follows with the DI self-calibration:
 ```python
