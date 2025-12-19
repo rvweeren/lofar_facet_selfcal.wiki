@@ -3,7 +3,7 @@
 
 ***
 > [!WARNING]
-> uGMRT data processing with facetselfcal is still experimental
+> uGMRT data processing with facetselfcal is still experimental (code below requires facetselfcal version 17.8.0 or higher)
 
 
 ---
