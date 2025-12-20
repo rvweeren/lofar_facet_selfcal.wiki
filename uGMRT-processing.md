@@ -104,9 +104,11 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C147_bandpass --uvmin=50
     --aoflagger-strategy-correcteddata=bandpass2GMRT_RRLL.lua <your.ms.3C147>
 ```
 
-This step produces a solution file `bandpass_skyselfcalcycle001_your.ms.3C147.copy.avg.h5` (or similar).
+This step produces a solution file `bandpass_skyselfcalcycle001_your.ms.3C147.copy.avg.h5` (or similar). To avoid clutter, it is easy to copy the bandpass H5 file(s) to a separate directory, `/<path>/bandpass_h5/`.
 
 ## Direction-independent self-calibration
+
+It is best to run this step in a separate directory from the bandpass step above to avoid mixing up output.
 
 ```bash
 python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --uvminim=10 \
@@ -128,3 +130,5 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --uvminim=10 
 Here is it assumed the [bandpass](https://github.com/rvweeren/lofar_facet_selfcal/wiki/uGMRT-processing#bandpass-and-flux-scale-calibration) solution file(s) are matching this pattern location `/<path>/bandpass_h5/*.h5`
 
 ## Direction-dependent self-calibration
+
+It is best to run this step in a separate directory from the direction-independent self-calibration step above to avoid mixing up output.
