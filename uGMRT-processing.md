@@ -104,6 +104,27 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C147_bandpass --uvmin=50
     --aoflagger-strategy-correcteddata=bandpass2GMRT_RRLL.lua <your.ms.3C147>
 ```
 
+This step produces a solution file `bandpass_skyselfcalcycle001_your.ms.3C147.copy.avg.h5` (or similar).
+
 ## Direction-independent self-calibration
+
+```bash
+python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --uvminim=10 \
+    --multiscale --multiscale-start=0 --imsize=8192 \
+    --soltype-list="['scalarphase','complexgain']" --solint-list="['20s','1min']" \
+    --nchan-list=[4,8] --soltypecycles-list=[0,2] \
+    --smoothnessconstraint-list="[50.,50.]" --robust=0.0 --forwidefield \
+    --removemostlyflaggedstations --aoflagger-strategy=bandpass1GMRT_StokesI.lua \
+    --msinnchan=2688 --msinstartchan=30 \
+    --preapplybandpassH5-list="['/<path>/bandpass_h5/*.h5']" \
+    --useaoflagger-correcteddata \
+    --aoflagger-strategy-correcteddata=spikyGMRT_allvispol.lua --startfromgsm \
+    --useaoflagger --preapplybandpassH5-updateweights=False \
+    --useaoflagger-correcteddata-selfcalcycle-list=[3] \
+    --useaoflagger-afterbandpassapply \
+    --aoflagger-strategy-afterbandpassapply=defaultGMRT_allvispol.lua <your.ms.TARGETNAME>
+```
+
+Here is it assumed the [text](url) file(s) are located in ['/<path>/bandpass_h5/*.h5']"
 
 ## Direction-dependent self-calibration
