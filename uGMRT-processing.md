@@ -125,6 +125,6 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --uvminim=10 
     --aoflagger-strategy-afterbandpassapply=defaultGMRT_allvispol.lua <your.ms.TARGETNAME>
 ```
 
-Here is it assumed the [bandpass](https://github.com/rvweeren/lofar_facet_selfcal/wiki/uGMRT-processing#bandpass-and-flux-scale-calibration) solution file(s) are located in `/<path>/bandpass_h5/*.h5`
+Here is it assumed the [bandpass](https://github.com/rvweeren/lofar_facet_selfcal/wiki/uGMRT-processing#bandpass-and-flux-scale-calibration) solution file(s) are matching this pattern location `/<path>/bandpass_h5/*.h5`
 
 ## Direction-dependent self-calibration
