@@ -102,7 +102,7 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C147_bandpass --uvmin=50
     --useaoflaggerbeforeavg=False --ampresetvalfactor=100 --bandpass --bandpass-stop=1 \
     --keepusingstartingskymodel --useaoflagger-correcteddata \
     --aoflagger-strategy-correcteddata=bandpass2GMRT_RRLL.lua <your.ms.3C147>
-
+```
 
 ## Direction-independent self-calibration
 
