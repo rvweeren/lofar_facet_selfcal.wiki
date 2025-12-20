@@ -91,6 +91,19 @@ python "/<path>/lofar_facet_selfcal/submods/fixuGMRT_revised.py" <your.ms.SOURCE
 
 ##  Bandpass and flux-scale calibration 
 
+An example for a 4096 channel 3C147 observation:
+
+```bash
+python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C147_bandpass --uvmin=500 --uvminim=10 \
+    --niter=1000 --useaoflagger --aoflagger-strategy=bandpass1GMRT_StokesI.lua \
+    --imsize=1024 --soltype-list="['complexgain']" --solint-list="['5sec']" \
+    --soltypecycles-list=[0] --smoothnessconstraint-list="[0.]" --msinnchan=2688 --msinstartchan=30 \
+    --robust=-0.25 --forwidefield --removemostlyflaggedstations --skymodelsetjy \
+    --useaoflaggerbeforeavg=False --ampresetvalfactor=100 --bandpass --bandpass-stop=1 \
+    --keepusingstartingskymodel --useaoflagger-correcteddata \
+    --aoflagger-strategy-correcteddata=bandpass2GMRT_RRLL.lua <your.ms.3C147>
+
+
 ## Direction-independent self-calibration
 
 ## Direction-dependent self-calibration
