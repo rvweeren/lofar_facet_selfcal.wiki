@@ -59,7 +59,7 @@ split_multidir_ms('<your.ms>')
 
 ```
 
-This will generate separate MS named `<your.ms>.<SOURCENAME>`.
+This will generate multiple MS named `<your.ms>.<SOURCENAME>`, one for each source.
 
 ---
 
