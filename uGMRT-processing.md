@@ -34,13 +34,7 @@ from facetselfcal.main import *
 
 ### Convert LTA to UVFITS
 
-If your uGMRT data is in `.lta` format, convert it to `UVFITS` first:
-
-```python
-convert_lta_to_uvfits('</path/to/ugmrtfile.lta>')
-
-```
-This conversion process utilizes a modified version of the functionality provided by **[SPAM](https://www.intema.nl/doku.php?id=huibintema:spam:start)**, developed by Huib Intema.
+If your **uGMRT** data is in _lta_ format, convert it to _UVFITS_ using `listscan` and `gvfits`. You can use [SPAM](https://www.intema.nl/doku.php?id=huibintema:spam:start) developed by Huib Intema for this process. Alternatively, download the data directly from the GMRT archive in UVFITS format.
 
 ### Convert UVFITS to MeasurementSet (MS)
 
