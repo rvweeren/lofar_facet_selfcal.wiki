@@ -81,11 +81,11 @@ python "/<path>/lofar_facet_selfcal/submods/fixuGMRT_revised.py" <your.ms.SOURCE
 
 ***
 > [!NOTE]
-> The example below is for a band4 observations. Other bands require adjusted setting.
+> The example below is for a band4 observation with 400 MHz bandwidth. Other bands require adjusted setting.
 
 ##  Bandpass and flux-scale calibration 
 
-An example for a 4096 channel 3C147 observation with 400 MHz bandwidth:
+An example for a 4096 channel 3C147 observation:
 
 ```bash
 python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C147_bandpass --uvmin=500 --uvminim=10 \
