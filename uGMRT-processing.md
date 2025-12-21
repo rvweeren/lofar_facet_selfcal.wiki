@@ -100,6 +100,8 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C147_bandpass --uvmin=50
 
 This step produces a solution file `bandpass_skyselfcalcycle001_your.ms.3C147.copy.avg.h5` (or similar). 
 
+> [!NOTE]
+> This step requires a Singularity container with CASA installed (because of the `--skymodelsetjy`). Alternatively, if you do not have Singularity container with CASA installed you can use a LOFAR (DP3 format) skymodel, see below.
 
 ### Removing bad antennas from the bandpass solutions
 
