@@ -114,7 +114,7 @@ from facetselfcal.main import *
 flag_antenna_taql('<your.ms.3C147>',['C05','W04'])
 ```
 
-After flagging rerun the facetselfcal bandpass calibration using precisely the same command. Verify that the bad antenna solutions are not visible anymore in the plots.
+After flagging rerun the facetselfcal bandpass calibration using precisely the same command. Verify that the bad antenna solutions are not visible anymore in the plots. Alternatively, you can rerun the facetselfcal bandpass calibration by adding the option `--flag-antenna-list="['C05','W04']"` to the command.
 
  
 ### Other bandpass calibrator models
