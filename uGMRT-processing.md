@@ -92,8 +92,8 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C147_bandpass --uvmin=50
     --niter=1000 --useaoflagger --aoflagger-strategy=bandpass1GMRT_StokesI.lua \
     --imsize=1024 --soltype-list="['complexgain']" --solint-list="['5sec']" \
     --soltypecycles-list=[0] --smoothnessconstraint-list="[0.]" --msinnchan=2688 --msinstartchan=30 \
-    --robust=-0.25 --forwidefield --removemostlyflaggedstations --skymodelsetjy \
-    --useaoflaggerbeforeavg=False --ampresetvalfactor=100 --bandpass --bandpass-stop=1 \
+    --robust=-0.25 --forwidefield --skymodelsetjy --useaoflaggerbeforeavg=False \
+    --ampresetvalfactor=100 --bandpass --bandpass-stop=1 \
     --keepusingstartingskymodel --useaoflagger-correcteddata \
     --aoflagger-strategy-correcteddata=bandpass2GMRT_RRLL.lua <your.ms.3C147>
 ```
@@ -125,8 +125,8 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C380_bandpass --uvmin=50
     --niter=1000 --useaoflagger --aoflagger-strategy=bandpass1GMRT_StokesI.lua \
     --imsize=1024 --soltype-list="['complexgain']" --solint-list="['5sec']" \
     --soltypecycles-list=[0] --smoothnessconstraint-list="[0.]" --msinnchan=2688 --msinstartchan=30 \
-    --robust=-0.25 --forwidefield --removemostlyflaggedstations --skymodel=3C380_8h_SH.skymodel \
-    --useaoflaggerbeforeavg=False --ampresetvalfactor=100 --bandpass --bandpass-stop=1 \
+    --robust=-0.25 --forwidefield --skymodel=3C380_8h_SH.skymodel --useaoflaggerbeforeavg=False \
+    --ampresetvalfactor=100 --bandpass --bandpass-stop=1 \
     --keepusingstartingskymodel --useaoflagger-correcteddata \
     --aoflagger-strategy-correcteddata=bandpass2GMRT_RRLL.lua <your.ms.3C380>
 ```
