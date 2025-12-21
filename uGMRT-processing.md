@@ -98,11 +98,42 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C147_bandpass --uvmin=50
     --aoflagger-strategy-correcteddata=bandpass2GMRT_RRLL.lua <your.ms.3C147>
 ```
 
-This step produces a solution file `bandpass_skyselfcalcycle001_your.ms.3C147.copy.avg.h5` (or similar). To avoid clutter, it is easy to copy the bandpass H5 file(s) to a separate directory, `/<path>/bandpass_h5/`.
+This step produces a solution file `bandpass_skyselfcalcycle001_your.ms.3C147.copy.avg.h5` (or similar). 
+
+
+### Removing bad antennas from the bandpass solutions
+
+Carefully inspect the bandpass solutions plots to find bad antennae. The plots can be found in the directory plotlosoto<your.ms.3C147>.copy.avg (or similar). Bad antenna can then be flagged on the facetselfcal **input** MS as follows:
+
+```python
+import sys
+sys.path.insert(1, "/<path>/lofar_facet_selfcal/")
+from facetselfcal.main import *
+flag_antenna_taql('<your.ms.3C147>',['C05','W04'])
+```
+
+After flagging rerun the facetselfcal bandpass calibration using precisely the same command. Verify that the bad antenna solutions are not visible anymore in the plots.
+
+ 
+### Other bandpass calibrator models
+For sources that do not have (detailed) CASA models (e.g., 3C196, 3C380, and 3C295) you can download these LOFAR [LINC](https://git.astron.nl/sweijen/LINC/-/tree/master/skymodels?ref_type=heads) model and use them as follows:
+
+```bash
+python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C380_bandpass --uvmin=500 --uvminim=10 \
+    --niter=1000 --useaoflagger --aoflagger-strategy=bandpass1GMRT_StokesI.lua \
+    --imsize=1024 --soltype-list="['complexgain']" --solint-list="['5sec']" \
+    --soltypecycles-list=[0] --smoothnessconstraint-list="[0.]" --msinnchan=2688 --msinstartchan=30 \
+    --robust=-0.25 --forwidefield --removemostlyflaggedstations --skymodel=3C380_8h_SH.skymodel \
+    --useaoflaggerbeforeavg=False --ampresetvalfactor=100 --bandpass --bandpass-stop=1 \
+    --keepusingstartingskymodel --useaoflagger-correcteddata \
+    --aoflagger-strategy-correcteddata=bandpass2GMRT_RRLL.lua <your.ms.3C380>
+```
+
 
 ## Direction-independent self-calibration
 
-It is best to run this step in a separate directory from the bandpass step above to avoid mixing up output.
+To avoid clutter, copy the bandpass H5 file(s) produced above to a separate directory, `/<path>/bandpass_h5/`. 
+It is best to run the direction-independent self-calibration step in a separate directory from the [bandpass step](Direction-independent self-calibration) above to avoid mixing up output.
 
 ```bash
 python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --uvminim=10 \
