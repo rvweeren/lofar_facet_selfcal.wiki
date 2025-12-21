@@ -38,7 +38,7 @@ If your **uGMRT** data is in _lta_ format, convert it to _UVFITS_ using `listsca
 
 ### Convert UVFITS to MeasurementSet (MS)
 
-To convert the `UVFITS` file to a CASA MeasurementSet:
+To convert the _UVFITS_ file to a CASA MeasurementSet:
 
 ```python
 gmrt_uvfits2ms('<your.UVFITS>', '<your.ms>')
