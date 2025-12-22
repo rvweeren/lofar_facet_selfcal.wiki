@@ -135,7 +135,7 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C380_bandpass --uvmin=50
 ## Direction-independent self-calibration
 
 To avoid clutter, copy the bandpass H5 file(s) produced above to a separate directory, `/<path>/bandpass_h5/`. 
-It is best to run the direction-independent self-calibration step in a separate directory from the [bandpass step](https://github.com/rvweeren/lofar_facet_selfcal/wiki/uGMRT-processing#bandpass-and-flux-scale-calibration) above to avoid mixing up output.
+It is best to run the **direction-independent (DI)** self-calibration step in a separate directory from the [bandpass step](https://github.com/rvweeren/lofar_facet_selfcal/wiki/uGMRT-processing#bandpass-and-flux-scale-calibration) above to avoid mixing up output.
 
 ```bash
 python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --uvminim=10 \
@@ -155,6 +155,24 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --uvminim=10 
 ```
 
 Here is it assumed the [bandpass](https://github.com/rvweeren/lofar_facet_selfcal/wiki/uGMRT-processing#bandpass-and-flux-scale-calibration) solution file(s) are matching this pattern location `/<path>/bandpass_h5/*.h5`
+
+If `--flag-antenna-list=[<list of antenna names>]` was specified during the bandpass step also add it to the DI step.
+
+Carefully inspect the solutions plots to find bad antennae and timeranges. The plots can be found in the directory plotlosoto<your.ms.TARGETNAME>.copy.avg (or similar). For example, the first 2.5 hrs of C08 can be flagged on the **input** MS as follows:
+
+```python
+import sys
+sys.path.insert(1, "/<path>/lofar_facet_selfcal/")
+from facetselfcal.main import *
+flag_antenna_timerange_ms('<your.ms.TARGETNAME>', '00:00:00..02:30:00', 'C08') # timerange is relative to the start time (hh:mm:ss)
+```
+
+### Starting models 
+The above DI example with the `--startfromgsm` starts from a very low resolution global sky model made from VLSS, TGSS, WENSS, and NVSS. If possible it is advisable to use a better starting model (in particular for band4 and band5 observations). Various options exists:
+* `--skymodel`: a skymodel in DP3 format, you can make one with [PyBDSF](https://pybdsf.readthedocs.io/en/latest/) and use the the `write_catalog` function (`format='bbs'`).
+* `--startfromimage --skymodel=<FITSIMAGE>`: a FITS image (for example one from SPAM named `<SOURCENAME>.SP2B.FITS`)
+* `--startfromtgss`: start from a TGSS image (using [SkyView](https://skyview.gsfc.nasa.gov/))  
+
 
 ## Direction-dependent self-calibration
 
