@@ -168,10 +168,10 @@ flag_antenna_timerange_ms('<your.ms.TARGETNAME>', '00:00:00..02:30:00', 'C08') #
 ```
 
 ### Starting models 
-The above DI example with the `--startfromgsm` starts from a very low resolution global sky model made from VLSS, TGSS, WENSS, and NVSS. If possible it is advisable to use a better starting model (in particular for band4 and band5 observations). Various options exists:
+The above DI example with the `--startfromgsm` starts from a very low resolution global sky model made from VLSS, TGSS, WENSS, and NVSS. It is advisable to use a better starting model (in particular for band4 and band5 observations). Various options exists:
 * `--skymodel`: a skymodel in DP3 format, you can make one with [PyBDSF](https://pybdsf.readthedocs.io/en/latest/) and use the the `write_catalog` function (`format='bbs'`).
 * `--startfromimage --skymodel=<FITSIMAGE>`: a FITS image (for example one from SPAM named `<SOURCENAME>.SP2B.FITS`)
-* `--startfromtgss`: start from a TGSS image (using [SkyView](https://skyview.gsfc.nasa.gov/))  
+* `--startfromtgss`: start from a TGSS image (using [SkyView](https://skyview.gsfc.nasa.gov/)), most useful for band2 (and maybe band3)  
 
 
 ## Direction-dependent self-calibration
