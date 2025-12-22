@@ -135,7 +135,7 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C380_bandpass --uvmin=50
 ## Direction-independent self-calibration
 
 To avoid clutter, copy the bandpass H5 file(s) produced above to a separate directory, `/<path>/bandpass_h5/`. 
-It is best to run the direction-independent self-calibration step in a separate directory from the [bandpass step](Direction-independent self-calibration) above to avoid mixing up output.
+It is best to run the direction-independent self-calibration step in a separate directory from the [bandpass step](https://github.com/rvweeren/lofar_facet_selfcal/wiki/uGMRT-processing#bandpass-and-flux-scale-calibration) above to avoid mixing up output.
 
 ```bash
 python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --uvminim=10 \
