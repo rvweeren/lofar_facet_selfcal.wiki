@@ -147,7 +147,7 @@ After flagging rerun the facetselfcal bandpass calibration using precisely the s
 
  
 ### Other bandpass calibrator models
-For sources that do not have (detailed) CASA models (e.g., 3C196, 3C380, and 3C295) you can download these LOFAR [LINC](https://git.astron.nl/sweijen/LINC/-/tree/master/skymodels?ref_type=heads) model and use them as follows:
+For sources that do not have (detailed) CASA models (e.g., 3C196, 3C380, and 3C295) you can download these LOFAR [LINC](https://git.astron.nl/RD/LINC/-/tree/master/skymodels?ref_type=heads) model and use them as follows:
 
 ```bash
 python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C380_bandpass --uvmin=500 --uvminim=10 \
