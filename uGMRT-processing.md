@@ -110,7 +110,7 @@ When reducing GMRT data, the parameters `--msinstartchan` and `--msinnchan` are 
 The final selected channel range spans from `msinstartchan` to `msinstartchan + msinnchan`. The optimal values depend on your total recorded channels (typically 2048 or 4096) and the specific frequency band used.
 
 #### Calculating Parameters Automatically
-If the desired frequency range is known, you can use the `facetselfcal` utility to calculate the correct values for your Measurement Set (MS). This will also ensure that the output MS of `facetselfcal` can be averaged by factors of 3 and 4 in frequency later.
+If the desired frequency range is known, you can use the `facetselfcal` utility to calculate the correct values for your Measurement Set (MS). This will also ensure that the output MS of `facetselfcal` can be averaged by factors of 3 and 4 in frequency later (i.e., the number of output frequency channels will be divisible by 3 and 4).
 
 ```python
 import sys
