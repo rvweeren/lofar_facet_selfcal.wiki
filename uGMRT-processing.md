@@ -98,7 +98,11 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C147_bandpass --uvmin=50
     --aoflagger-strategy-correcteddata=bandpass2GMRT_RRLL.lua <your.ms.3C147>
 ```
 
-This step produces a solution file `bandpass_skyselfcalcycle001_your.ms.3C147.copy.avg.h5` (or similar). 
+This facetselfcal run produces a solution file `bandpass_skyselfcalcycle001_your.ms.3C147.copy.avg.h5` (or similar). 
+
+> [!NOTE]
+> This step requires a Singularity container with CASA installed (because of the `--skymodelsetjy`). Alternatively, if you do not have Singularity container with CASA installed you can use a LOFAR (DP3 format) skymodel, see [below](https://github.com/rvweeren/lofar_facet_selfcal/wiki/uGMRT-processing#other-bandpass-calibrator-models).
+
 
 ### Optimizing GMRT Data Selection
 
@@ -127,10 +131,6 @@ f_max = 812.5e6 # Maximum usable frequency in Hz
 get_startchan_nchan(get_frequencies_from_ms(ms_name), f_min, f_max)
 ```
 
-
-
-> [!NOTE]
-> This step requires a Singularity container with CASA installed (because of the `--skymodelsetjy`). Alternatively, if you do not have Singularity container with CASA installed you can use a LOFAR (DP3 format) skymodel, see below.
 
 ### Removing bad antennas from the bandpass solutions
 
