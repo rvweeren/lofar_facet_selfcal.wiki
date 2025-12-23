@@ -187,6 +187,8 @@ Here is it assumed the [bandpass](https://github.com/rvweeren/lofar_facet_selfca
 
 If `--flag-antenna-list=[<list of antenna names>]` was specified during the bandpass step also add it to the DI step.
 
+Use the same values as in the bandpass step for `--msinstartchan` and `--msinnchan`, [as explained here](https://github.com/rvweeren/lofar_facet_selfcal/wiki/uGMRT-processing#optimizing-gmrt-data-selection)
+
 Carefully inspect the solutions plots to find bad antennae and timeranges. The plots can be found in the directory plotlosoto<your.ms.TARGETNAME>.copy.avg (or similar). For example, the first 2.5 hrs of C08 can be flagged on the **input** MS as follows:
 
 ```python
@@ -195,6 +197,8 @@ sys.path.insert(1, "/<path>/lofar_facet_selfcal/")
 from facetselfcal.main import *
 flag_antenna_timerange_ms('<your.ms.TARGETNAME>', '00:00:00..02:30:00', 'C08') # timerange is relative to the start time (hh:mm:ss)
 ```
+Re-run the DI self-calibration after flagging new bad antennas or problematic time ranges.
+
 
 ### Starting models 
 The above DI example with the `--startfromgsm` starts from a very low resolution global sky model made from VLSS, TGSS, WENSS, and NVSS. It is advisable to use a better starting model (in particular for band4 and band5 observations). Various options exists:
