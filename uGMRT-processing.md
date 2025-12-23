@@ -100,6 +100,35 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C147_bandpass --uvmin=50
 
 This step produces a solution file `bandpass_skyselfcalcycle001_your.ms.3C147.copy.avg.h5` (or similar). 
 
+### Optimizing GMRT Data Selection
+
+When reducing GMRT data, the parameters `--msinstartchan` and `--msinnchan` are critical for isolating the frequency range with good sensitivity. These parameters define the sub-selection of channels from the original observation:
+
+* **`--msinstartchan=<value>`**: Specifies the index of the starting channel.
+* **`--msinnchan=<value>`**: Specifies the total number of channels to include.
+
+The final selected channel range spans from `msinstartchan` to `msinstartchan + msinnchan`. The optimal values depend on your total recorded channels (typically 2048 or 4096) and the specific frequency band used.
+
+#### Calculating Parameters Automatically
+If the desired frequency range is known, you can use the `facetselfcal` utility to calculate the correct values for your Measurement Set (MS).
+
+```python
+import sys
+# Update the path to your local lofar_facet_selfcal installation
+sys.path.insert(1, "/<path>/lofar_facet_selfcal/")
+from facetselfcal.main import *
+
+# Define input parameters:
+ms_name = 'your.ms' # this should be a dataset where no cutting was done before with msinnchan and msinstartchan
+f_min = 555.e6   # Minimum usable frequency in Hz
+f_max = 812.5e6 # Maximum usable frequency in Hz
+
+# Calculate the required startchan and nchan
+get_startchan_nchan(get_frequencies_from_ms(ms_name), f_min, f_max)
+```
+
+
+
 > [!NOTE]
 > This step requires a Singularity container with CASA installed (because of the `--skymodelsetjy`). Alternatively, if you do not have Singularity container with CASA installed you can use a LOFAR (DP3 format) skymodel, see below.
 
