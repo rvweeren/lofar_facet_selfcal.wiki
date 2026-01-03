@@ -120,7 +120,7 @@ There are **three options** for data extraction using `facetselfcal`:
 3. **Keep all data (DI only)**:  
    Keeps the full FoV but extracts the `CORRECTED_DATA` column. This is not available in DD mode.
 
-The extract step produces a new `<MS basename>.subtracted` Measurement Set. Sources outside the relevant area are removed from the visibilities, except for **option 3**. For **option 2**, the data are also phase-shifted to the center of the specified box. In DD mode (options 1 or 2), the nearest direction-dependent calibration solution is applied to the extracted region.
+The extract step produces a new `<MS basename>.extracted` Measurement Set. Sources outside the relevant area are removed from the visibilities, except for **option 3**. For **option 2**, the data are also phase-shifted to the center of the specified box. In DD mode (options 1 or 2), the nearest direction-dependent calibration solution is applied to the extracted region.
 
 In practice, **option 2** is most often used — simply place a DS9 box around your science target.
 
@@ -149,9 +149,9 @@ Where `yoursquareboxds9.reg` is a DS9 region file in WCS coordinates defining a 
 ```
 No sources are removed; this simply splits off the `CORRECTED_DATA` column.
 
-### What can you do with the `<MS basename>.subtracted` MS?
+### What can you do with the `<MS basename>.extracted` MS?
 
-Once you've created the `<MS basename>.subtracted` Measurement Set, you can:
+Once you've created the `<MS basename>.extracted` Measurement Set, you can:
 - Perform another DI or DD `facetselfcal` cycle, or
 - Directly image it with tools like WSClean or DDFacet.
 
