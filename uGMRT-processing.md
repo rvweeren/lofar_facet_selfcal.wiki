@@ -189,7 +189,7 @@ If `--flag-antenna-list=[<list of antenna names>]` was specified during the band
 
 Use the same values as in the bandpass step for `--msinstartchan` and `--msinnchan`, [as explained here](https://github.com/rvweeren/lofar_facet_selfcal/wiki/uGMRT-processing#optimizing-gmrt-data-selection)
 
-Carefully inspect the solutions plots to find bad antennae and timeranges. The plots can be found in the directory plotlosoto<your.ms.TARGETNAME>.copy.avg (or similar). For example, the first 2.5 hrs of C08 can be flagged on the **input** MS as follows:
+Carefully inspect the solutions plots to find bad antennae and timeranges for the target field data. The plots can be found in the directory plotlosoto<your.ms.TARGETNAME>.copy.avg (or similar). For example, the first 2.5 hrs of C08 can be flagged on the **input** MS as follows:
 
 ```python
 import sys
