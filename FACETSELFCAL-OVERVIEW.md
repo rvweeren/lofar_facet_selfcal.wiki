@@ -307,7 +307,7 @@ This includes the direction in the `scalarphase` solve but excludes it from the 
 **Note:** Setting all values to `False` for a given solution type is not allowed, as there would be nothing to solve.
 
 ### Old MeerKAT L-band observations
-For older MeerKAT observations, if you download the SDP products, the data might not be fully calibrated; [for more information see here](https://skaafrica.atlassian.net/wiki/spaces/ESDKB/pages/338723406/SDP+pipelines+overview#History-and-Notes) for more information. This is relevant for observations before February 2020. These data can also be processed with facetselfcal, but this requires some additional steps involving a bandpass calibration and a flux-scale correction. These bandpass corrections should only be needed for old L-band observations, as UHF and S-band were not available before February 2020.
+For older MeerKAT observations, if you download the SDP products, the data might not be fully calibrated; [for more information see here](https://skaafrica.atlassian.net/wiki/spaces/ESDKB/pages/338723406/SDP+pipelines+overview#History-and-Notes). This is relevant for observations before February 2020. These data can also be processed with facetselfcal, but this requires some additional steps involving a bandpass calibration and a flux-scale correction. These bandpass corrections should only be needed for old L-band observations, as UHF and S-band were not available before February 2020.
 
 How to obtain a bandpass and flux-scale correction:
 ```bash
