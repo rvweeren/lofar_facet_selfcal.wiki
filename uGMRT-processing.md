@@ -206,7 +206,31 @@ The above DI example with the `--startfromgsm` starts from a very low resolution
 * `--startfromimage --skymodel=<FITSIMAGE>`: a FITS image (for example one from SPAM named `<SOURCENAME>.SP2B.FITS`)
 * `--startfromtgss`: start from a TGSS image (using [SkyView](https://skyview.gsfc.nasa.gov/)), most useful for band2 (and maybe band3)  
 
+### Extraction
+
+After you are happy with your DI self-calibration carry out an extraction step, following the explanation [here](https://github.com/rvweeren/lofar_facet_selfcal/wiki/FACETSELFCAL-OVERVIEW#extraction-of-region-of-interest-or-splitting-corrected-data). Note that after extraction the imsize corresponding to the extracted region will be printed in the terminal. You can use this one for the direction-dependent self-calibration step below.
 
 ## Direction-dependent self-calibration
 
-It is best to run this step in a separate directory from the direction-independent self-calibration step above to avoid mixing up output.
+It is best to run this step in a separate directory from the direction-independent self-calibration step above to avoid mixing up output. An example of a DD-self calibration step would look like:
+
+```bash
+python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --forwidefield \
+    --solint-list="['1min','30min']" --soltype-list="['scalarphase','complexgain']" \
+    --nchan-list=[1,1] --soltypecycles-list=[0,1] --smoothnessconstraint-list=[100.,100.] \ 
+    --imsize=<set by extracted region> --uvmin=10 --multiscale --multiscale-start=0 --DDE \
+    --facetdirection=directions.txt --robust=0 --aoflagger-strategy=spikyGMRT_allvispol.lua \
+    --useaoflaggerbeforeavg=False --avgfreqstep=4 <your.ms.TARGETNAME.extracted>
+```
+
+An example direction.txt file
+```
+#RA DEC start solints smoothness soltypelist_includedir
+232.5170019 60.4056949 0 ['1min','2min'] [75,40] [True,True] # bright source
+232.2339306 59.8700401 0 ['4min','30min'] [150,120] [True,True]
+232.8301263 59.9264713 0 ['4min','30min'] [150,120] [True,True]
+232.3397824 60.8176331 0 ['4min','30min'] [150,120] [True,True]
+232.5042433 59.9051482 0 ['4min','30min'] [150,120] [True,True]
+```
+
+As a general rule, pick sources with a peak flux higher than about 10 mJy for band4 observations. More information about the direction file format can be found [here](https://github.com/rvweeren/lofar_facet_selfcal/wiki/MeerKAT-processing#direction-dependent-self-calibration). Sources with a peak flux larger than 0.1 Jy or so will require more customized setting to produce the best results.
