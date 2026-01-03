@@ -223,7 +223,7 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --forwidefiel
     --useaoflaggerbeforeavg=False --avgfreqstep=4 <your.ms.TARGETNAME.extracted>
 ```
 
-An example direction.txt file
+An example direction.txt file:
 ```
 #RA DEC start solints smoothness soltypelist_includedir
 232.5170019 60.4056949 0 ['1min','2min'] [75,40] [True,True] # bright source
