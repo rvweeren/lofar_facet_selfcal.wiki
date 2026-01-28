@@ -174,7 +174,7 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --uvminim=10 
     --smoothnessconstraint-list="[50.,50.]" --robust=0.0 --forwidefield \
     --removemostlyflaggedstations --aoflagger-strategy=bandpass1GMRT_StokesI.lua \
     --msinnchan=2688 --msinstartchan=30 \
-    --preapplybandpassH5-list="['/<path>/bandpass_h5/*.h5']" \
+    --preapplybandpassH5-list="['/<path>/bandpass_h5/bandpass*.h5']" \
     --useaoflagger-correcteddata \
     --aoflagger-strategy-correcteddata=spikyGMRT_allvispol.lua --startfromgsm \
     --useaoflagger --preapplybandpassH5-updateweights=False \
