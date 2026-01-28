@@ -142,6 +142,6 @@ This works automatically for the primary calibrators J1939-6342 and J0408-6545. 
 Then you can proceed as follows with the DI self-calibration:
 ```python
 python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> --auto \
-   --preapplybandpassH5-list="['/<path>/bandpass_h5/*.h5']" <yourtarget.ms>
+   --preapplybandpassH5-list="['/<path>/allbandpass_h5/bandpass*.h5']" <yourtarget.ms>
 ```
 `--preapplybandpassH5-list` selects the bandpass correction H5 solution files. Multiple H5 files can be present, and the closest matching in time to the MS will be used with the wildcard pattern. This makes it easy if you have multiple MSs of your target field, where you can put all the bandpass H5 solutions in a specific location. It is also useful because if a bandpass calibrator was observed multiple times within an observing run, facetselfcal will produce multiple bandpass solutions and, by placing them all in a single location, it will pick the best matching one in time for you. You can also provide a list of individual H5 files or a single one if you want to force it to use a specific h5 bandpass solution file(s).
