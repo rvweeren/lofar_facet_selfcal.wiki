@@ -7,6 +7,17 @@ For MeerKAT data reduction, the starting point is the SDP calibrated products. A
 from facetselfcal.main import *
 split_multidir_ms('yourSPDcalibrated.ms')
 ```
+
+If you downloaded facetselfcal to a specific location (e.g., from GitHub):
+
+```python
+import sys
+# Update the path to your local directory
+sys.path.insert(1, "/<path>/lofar_facet_selfcal/")
+from facetselfcal.main import *
+split_multidir_ms('yourSPDcalibrated.ms')
+```
+
 This will produce measurement sets for all fields contained in the multi-source MS. The target field MS can then be self-calibrated with facetselfcal. The self-calibration usually consists of two main steps: direction-independent (DI) self-calibration and direction-dependent (DD) self-calibration. It is often beneficial to use the extract option after the DI self-calibration to reduce the field of view for DD self-calibration in order to speed up the processing. The extent to which the field of view can be reduced can differ significantly between fields and the observed frequency band.
 
 ### Direction-independent self-calibration
