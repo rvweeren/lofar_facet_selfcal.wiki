@@ -49,7 +49,7 @@ A manual DI self-calibration for a 4K SDP-processed Measurement Set might look l
 python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> --forwidefield --noarchive \
    --fitspectralpol=9 --solint-list="['1min']" --soltype-list="['scalarphase']" \
    --soltypecycles-list=[0] --smoothnessconstraint-list=[100.] --imsize=12000 --channelsout=12 \
-   --niter=45000 --stop=3 --multiscale --useaoflagger --mask_extended \
+   --niter=45000 --stop=3 --multiscale --aoflagger --mask_extended \
    --aoflagger-strategy=defaultMeerKAT_StokesQUV.lua \
    --multiscale-start=0 --parallelgridding=2 --msinnchan=3576 --msinstartchan=80 \
    --avgfreqstep=2 <yourtarget.ms>
