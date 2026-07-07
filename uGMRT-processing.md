@@ -89,12 +89,12 @@ An example for a 4096 channel 3C147 observation:
 
 ```bash
 python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C147_bandpass --uvmin=500 --uvminim=10 \
-    --niter=1000 --useaoflagger --aoflagger-strategy=bandpass1GMRT_StokesI.lua \
+    --niter=1000 --aoflagger --aoflagger-strategy=bandpass1GMRT_StokesI.lua \
     --imsize=1024 --soltype-list="['complexgain']" --solint-list="['5sec']" \
     --soltypecycles-list=[0] --smoothnessconstraint-list="[0.]" --msinnchan=2688 --msinstartchan=30 \
-    --robust=-0.25 --forwidefield --skymodelsetjy --useaoflaggerbeforeavg=False \
+    --robust=-0.25 --forwidefield --skymodelsetjy --no-aoflaggerbeforeavg \
     --ampresetvalfactor=100 --bandpass --bandpass-stop=1 \
-    --keepusingstartingskymodel --useaoflagger-correcteddata \
+    --keepusingstartingskymodel --aoflagger-correcteddata \
     --aoflagger-strategy-correcteddata=bandpass2GMRT_RRLL.lua <your.ms.3C147>
 ```
 
@@ -151,12 +151,12 @@ For sources that do not have (detailed) CASA models (e.g., 3C196, 3C380, and 3C2
 
 ```bash
 python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C380_bandpass --uvmin=500 --uvminim=10 \
-    --niter=1000 --useaoflagger --aoflagger-strategy=bandpass1GMRT_StokesI.lua \
+    --niter=1000 --aoflagger --aoflagger-strategy=bandpass1GMRT_StokesI.lua \
     --imsize=1024 --soltype-list="['complexgain']" --solint-list="['5sec']" \
     --soltypecycles-list=[0] --smoothnessconstraint-list="[0.]" --msinnchan=2688 --msinstartchan=30 \
-    --robust=-0.25 --forwidefield --skymodel=3C380_8h_SH.skymodel --useaoflaggerbeforeavg=False \
+    --robust=-0.25 --forwidefield --skymodel=3C380_8h_SH.skymodel --no-aoflaggerbeforeavg \
     --ampresetvalfactor=100 --bandpass --bandpass-stop=1 \
-    --keepusingstartingskymodel --useaoflagger-correcteddata \
+    --keepusingstartingskymodel --aoflagger-correcteddata \
     --aoflagger-strategy-correcteddata=bandpass2GMRT_RRLL.lua <your.ms.3C380>
 ```
 
@@ -175,11 +175,11 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --uvminim=10 
     --removemostlyflaggedstations --aoflagger-strategy=bandpass1GMRT_StokesI.lua \
     --msinnchan=2688 --msinstartchan=30 \
     --preapplybandpassH5-list="['/<path>/bandpass_h5/bandpass*.h5']" \
-    --useaoflagger-correcteddata \
+    --aoflagger-correcteddata \
     --aoflagger-strategy-correcteddata=spikyGMRT_allvispol.lua --startfromgsm \
-    --useaoflagger --preapplybandpassH5-updateweights=False \
-    --useaoflagger-correcteddata-selfcalcycle-list=[3] \
-    --useaoflagger-afterbandpassapply \
+    --aoflagger --preapplybandpassH5-updateweights=False \
+    --aoflagger-correcteddata-selfcalcycle-list=[3] \
+    --aoflagger-afterbandpassapply \
     --aoflagger-strategy-afterbandpassapply=defaultGMRT_allvispol.lua <your.ms.TARGETNAME>
 ```
 
@@ -220,7 +220,7 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --forwidefiel
     --nchan-list=[1,1] --soltypecycles-list=[0,1] --smoothnessconstraint-list=[100.,100.] \ 
     --imsize=<set by extracted region> --uvmin=10 --multiscale --multiscale-start=0 --DDE \
     --facetdirection=directions.txt --robust=0 --aoflagger-strategy=spikyGMRT_allvispol.lua \
-    --useaoflaggerbeforeavg=False --avgfreqstep=4 <your.ms.TARGETNAME.extracted>
+    --no-aoflaggerbeforeavg --avgfreqstep=4 <your.ms.TARGETNAME.extracted>
 ```
 
 An example direction.txt file:
