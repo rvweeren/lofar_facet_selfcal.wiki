@@ -33,6 +33,70 @@ When `--auto` is used for LOFAR HBA Dutch stations-only data and without `--DDE`
 - sets `--usemodeldataforsolints=True`
 - if `--start=0` and `--stop` is not set, defaults to `--stop=10`
 
+### What is solved in auto DI mode
+
+Unless you override them, the starting solve types come from the general facetselfcal defaults:
+
+- `--soltype-list="['tecandphase','tecandphase','scalarcomplexgain']"`
+- `--soltypecycles-list=[0,999,3]`
+- `--smoothnessconstraint-list=[0.,0.,5.]`
+
+In practice for LOFAR HBA Dutch-only DI auto mode this means:
+
+1. **First `tecandphase` solve**  
+   This is the main fast solve at the start of the DI loop. It solves for:
+   - **TEC**: the dispersive ionospheric term
+   - **phase**: the non-dispersive phase term
+
+2. **Second `tecandphase` entry**  
+   This is not always active. During the automatic solint calculation, facetselfcal can repurpose it as an extra constrained solve if the source is too weak for a stable all-array fast solve. In that case it can split the solve into:
+   - a **core-constrained** solve first
+   - optionally a **remote** solve as the following perturbation
+
+3. **`scalarcomplexgain` solve**  
+   This is the slower amplitude+phase solve in Stokes I, intended to capture bandpass-like and gain-amplitude structure after the fast phase/TEC corrections have stabilized the data.
+
+### How auto DI determines solution intervals
+
+With `--usemodeldataforsolints=True`, facetselfcal recomputes solution intervals during the run from the current `MODEL_DATA`.
+
+It estimates, per MS, the compact-model:
+
+- flux
+- noise
+- integration time
+- channel width
+
+and then updates the solve settings from those quantities.
+
+For LOFAR HBA Dutch-only data this means:
+
+- the first `tecandphase` solint is recomputed from the model S/N each cycle
+- if that solve would be too difficult on the full Dutch array, facetselfcal can switch to a **core-only** solve first
+- if conditions allow, the next perturbation can be turned into a **remote** solve
+- otherwise that second step is disabled
+
+For `scalarcomplexgain`:
+
+- the solint is also recomputed from model S/N
+- it is prevented from becoming unrealistically short or long
+- if the data are too weak for a stable frequency-dependent gain solve, facetselfcal can switch to an `--antennaconstraint-list='all'` style solve with `nchan=0` (no frequency dependence)
+- if the target is too faint for a meaningful slow gain solve, that solve can be disabled
+
+### How auto DI sets smoothness constraints
+
+For the default LOFAR HBA Dutch-only DI chain:
+
+- the `tecandphase` solves start with no frequency smoothness constraint (`0.0`)
+- the `scalarcomplexgain` solve starts with `5 MHz`
+
+During the automatic gain-solve update, facetselfcal can increase the gain smoothness constraint:
+
+- shorter/stronger gain solves keep about `5 MHz`
+- slower/weaker gain solves are increased to about `15 MHz`
+
+So in practice, the smoothness for `scalarcomplexgain` is not fixed: it is adjusted according to the estimated gain-solve difficulty from the current model.
+
 Relevant default values (if not set by user):
 
 - `--pixelscale=1.5` (HBA Dutch-only)
