@@ -8,6 +8,10 @@
 
 ---
 
+For telescope-specific defaults and automatic behavior, see [Defaults and automatic behavior (uGMRT/GMRT)](#defaults-and-automatic-behavior-ugmrtgmrt). For generic extraction behavior and list-based calibration controls, see [FACETSELFCAL-OVERVIEW](FACETSELFCAL-OVERVIEW).
+
+---
+
 ## 1. Import facetselfcal Functions
 
 First, import the necessary functions into your Python environment.
@@ -234,3 +238,26 @@ An example direction.txt file:
 ```
 
 As a general rule, pick sources with a peak flux higher than about 10 mJy for band4 observations. More information about the direction file format can be found [here](https://github.com/rvweeren/lofar_facet_selfcal/wiki/MeerKAT-processing#direction-dependent-self-calibration). Sources with a peak flux larger than 0.1 Jy or so will require more customized setting to produce the best results.
+
+---
+
+## Defaults and automatic behavior (uGMRT/GMRT)
+
+If options are not explicitly set, facetselfcal applies GMRT-related defaults:
+
+- `--pixelscale` (if omitted):
+  - Band 2 (`< 250 MHz`): `3.0` arcsec
+  - Band 3 (`250-500 MHz`): `1.25` arcsec
+  - Band 4 (`500-1000 MHz`): `0.75` arcsec
+  - Band 5 (`>= 1.0 GHz`): `0.35` arcsec
+- `--channelsout=auto`: resolves to `8` for GMRT.
+- `--fitspectralpol=auto`: derived from `channelsout`; with `channelsout=8` this becomes `fitspectralpol=5`.
+- `--robust` (if omitted): defaults to `-0.5`.
+- `--uvminim` (if omitted): defaults to `10` for non-LOFAR telescopes.
+
+Notes:
+
+- In current facetselfcal, there is no dedicated GMRT-specific `--auto` preset block comparable to MeerKAT, so manual tuning of key settings is generally expected.
+- `--forwidefield` sets `--doflagging=False` and disables `--clipsolutions` (see [Solution-based flagging (`--doflagging`)](FACETSELFCAL-OVERVIEW#solution-based-flagging---doflagging)).
+- If `--parallelgridding=0` or `--paralleldeconvolution=0`, these are auto-tuned from image size (for GMRT, `paralleldeconvolution` is set to `1200` for sufficiently large images).
+- If extraction uses `--remove-outside-center-box=auto`, the minimum extraction size for GMRT uses primary-beam scaling.

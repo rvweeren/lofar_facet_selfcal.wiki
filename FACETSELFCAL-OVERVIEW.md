@@ -58,6 +58,65 @@ All parameter lists must have matching lengths, as entries are applied in order.
   - Cycles ≥2: scalarphase followed by scalarcomplexgain  
     (with the scalarphase solution pre-applied)
 
+### Antenna and direction reset controls
+
+These are facetselfcal options and are list-based controls matched to `--soltype-list` order.
+
+- `--antennaconstraint-list`  
+  Restricts which antennas are used in each solve step.  
+  Use one entry per solve type, for example:
+  `--antennaconstraint-list="['core',None,None]"`  
+  Supported selector strings documented by facetselfcal are:
+  `superterp`, `coreandfirstremotes`, `core`, `remote`, `distantremote`, `all`, `international`, `alldutch`, `core-remote`, `coreandallbutmostdistantremotes`, `alldutchandclosegerman`, `alldutchbutnoST001`.
+  Use `None` for solve steps where no antenna constraint is needed.
+
+- `--resetsols-list`  
+  Resets solved values for selected stations after a solve step:
+  - phase-like terms are reset to `0.0`
+  - amplitude-like terms are reset to `1.0`  
+  The station selectors use the same strings as `--antennaconstraint-list`.  
+  Example:
+  `--resetsols-list="[None,'alldutch',None]"`
+
+- `--resetdir-list`  
+  Resets solved values for selected **directions** (for DDE solves):
+  - phase-like terms are reset to `0.0`
+  - amplitude-like terms are reset to `1.0`  
+  This requires a user-defined `--facetdirections` file so direction indices are known.  
+  Direction indices are zero-based.  
+  Example:
+  `--resetdir-list="[None,[1,4],None]"`  
+  In this example, directions 1 and 4 are reset in the second solve step.
+
+### Solution-based flagging (`--doflagging`)
+
+`--doflagging=True` enables solution-based outlier flagging with **losoto** for gain-type solution tables.
+
+What it does:
+
+- Runs losoto `FLAG` operations on `amplitude000` (and optionally `phase000`) using smooth-RMS outlier detection.
+- Uses:
+  - `--flagslowamprms` for amplitude RMS threshold (default `7.0`)
+  - `--flagslowphaserms` for phase RMS threshold (default `7.0`)
+  - `--doflagslowphases` to include/exclude phase flagging.
+- If enabled, facetselfcal makes a backup of the H5 before running losoto flagging.
+
+When it is applied:
+
+- Intended for gain-like solves (for example `scalarcomplexgain`, `complexgain`, `amplitudeonly`, `scalaramplitude` and related diagonal/scalar combinations).
+- Requires enough solution sampling (not a single-channel + single-time solution table), otherwise only plotting is done.
+
+Important interactions:
+
+- `--forwidefield` forces `--doflagging=False` and disables `--clipsolutions`.
+- `--doflagging=True` is not supported for `fulljones`, `leakage`, or `leakageamplitude` solves.
+- `--clipsolutions` is a separate amplitude-clipping mechanism (`--clipsolhigh`, `--clipsollow`) and is also disabled by `--forwidefield`.
+- If `--restoreflags` is used, facetselfcal restores `FLAG` from `FLAG_BACKUP` before each solve cycle.
+
+> [!WARNING]
+> Solution-based flagging can create a feedback loop across self-calibration cycles: flagged visibilities reduce the data available for the next solve, which can make some solutions noisier or less stable, causing additional flagging in later cycles.  
+> Monitor flagged fractions and solution plots per cycle, and consider relaxing or disabling `--doflagging` if you see progressive over-flagging.
+
 
 
 ### Cycle control

@@ -20,6 +20,8 @@ split_multidir_ms('yourSPDcalibrated.ms')
 
 This will produce measurement sets for all fields contained in the multi-source MS. The target field MS can then be self-calibrated with facetselfcal. The self-calibration usually consists of two main steps: direction-independent (DI) self-calibration and direction-dependent (DD) self-calibration. It is often beneficial to use the extract option after the DI self-calibration to reduce the field of view for DD self-calibration in order to speed up the processing. The extent to which the field of view can be reduced can differ significantly between fields and the observed frequency band.
 
+For telescope-specific defaults and automatic behavior, see [Defaults and automatic behavior (MeerKAT)](#defaults-and-automatic-behavior-meerkat). For generic extraction behavior and list-based calibration controls, see [FACETSELFCAL-OVERVIEW](FACETSELFCAL-OVERVIEW).
+
 ### Direction-independent self-calibration
 For the UHF and L bands, automated processing is available (for S-band see the manual example further below)
 
@@ -49,7 +51,7 @@ A manual DI self-calibration for a 4K SDP-processed Measurement Set might look l
 python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> --forwidefield --noarchive \
    --fitspectralpol=9 --solint-list="['1min']" --soltype-list="['scalarphase']" \
    --soltypecycles-list=[0] --smoothnessconstraint-list=[100.] --imsize=12000 --channelsout=12 \
-   --niter=45000 --stop=3 --multiscale --aoflagger --mask_extended \
+   --niter=45000 --stop=3 --multiscale --aoflagger --mask-extended \
    --aoflagger-strategy=defaultMeerKAT_StokesQUV.lua \
    --multiscale-start=0 --parallelgridding=2 --msinnchan=3576 --msinstartchan=80 \
    --avgfreqstep=2 <yourtarget.ms>
@@ -79,6 +81,34 @@ For the UHF and L bands, experimental automated direction-dependent processing i
 python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDD_yourtargetname> --auto --DDE --imsize=<imsize relevant to the DI extraction> <yourtarget_extracted.ms>
 ```
 
+#### How automatic DD direction selection works with `--auto --DDE` (MeerKAT)
+
+If you run DD with `--auto --DDE` and do not provide a direction file, facetselfcal selects directions automatically each self-calibration cycle.
+
+In short, it does this per cycle:
+
+1. Uses the current DD image (`imageXXX-MFS-image.fits`) as input.
+2. Builds three calibration-error maps (small/medium/large scales).
+3. Detects candidate artifact regions on each map and merges those catalogs.
+4. Removes nearby duplicates, keeps the brightest candidates, and limits the total number of directions.
+5. Applies a MeerKAT flux-based filter (band/cycle dependent) so very faint candidates are dropped.
+6. Writes a directions file used for that cycle.
+
+Current MeerKAT cycle behavior in auto-DD is progressively more permissive (more directions and smaller separation), e.g.:
+- cycle 0: up to 3 directions
+- cycle 1: up to 6 directions
+- cycle 2: up to 10 directions
+- cycle >=3: up to 15 directions
+
+The minimum peak-flux filtering is frequency dependent and stricter/looser by band (S, L, UHF) and cycle.
+
+Output products from this automatic direction finder are written to:
+- `directions/directions_XXX.txt` (facetselfcal directions file)
+- `facet_regions/directions_XXX.reg` (DS9 region visualization)
+- `errormaps_dd/` and `plots/` (diagnostic maps and plots)
+
+If too few valid directions remain after filtering, facetselfcal cannot continue DD auto-direction solving and you should provide a manual direction file via `--facetdirection`/`--facetdirections`.
+
 Note that the default pixel sizes are 1.8, 1.0, and 0.5 arcseconds for UHF-, L-, and S-bands, respectively. These can be overridden using `--pixelscale=<value in arcsec>`.
 
 **Manual direction-dependent self-calibration example:**
@@ -89,7 +119,7 @@ python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDD_yourtargetname> -
    --soltype-list="['scalarphase','scalarcomplexgain']" --soltypecycles-list=[0,1] \
    --smoothnessconstraint-list=[100.,100.] --channelsout=12 --niter=45000 --multiscale \
    --multiscale-start=0 --parallelgridding=4 --facetdirection=<directionstextfile> \
-   --mask_extended <yourtarget_extracted.ms>
+   --mask-extended <yourtarget_extracted.ms>
 ```
 
 The averaging parameters `--avgfreqstep=2 --avgtimestep=2` depend on your bandwidth and time smearing, and may need to be adjusted or removed.
@@ -156,3 +186,41 @@ python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> -
    --preapplybandpassH5-list="['/<path>/allbandpass_h5/bandpass*.h5']" <yourtarget.ms>
 ```
 `--preapplybandpassH5-list` selects the bandpass correction H5 solution files. Multiple H5 files can be present, and the closest matching in time to the MS will be used with the wildcard pattern. This makes it easy if you have multiple MSs of your target field, where you can put all the bandpass H5 solutions in a specific location. It is also useful because if a bandpass calibrator was observed multiple times within an observing run, facetselfcal will produce multiple bandpass solutions and, by placing them all in a single location, it will pick the best matching one in time for you. You can also provide a list of individual H5 files or a single one if you want to force it to use a specific h5 bandpass solution file(s).
+
+---
+
+## Defaults and automatic behavior (MeerKAT)
+
+If options are not explicitly set, facetselfcal applies MeerKAT-related defaults:
+
+- `--pixelscale` (if omitted):
+  - UHF (`< 1.0 GHz`): `1.8` arcsec
+  - L-band (`1.0-2.0 GHz`): `1.0` arcsec
+  - S-band (`2.0-4.0 GHz`): `0.5` arcsec
+- `--channelsout=auto`:
+  - S-band (`>= 1.7 GHz`): `8`
+  - otherwise: `12`
+- `--fitspectralpol=auto`: derived from `channelsout`
+  - `channelsout=12` -> `fitspectralpol=9`
+  - `channelsout=8` -> `fitspectralpol=5`
+- `--robust` (if omitted):
+  - S-band (`> 1.7 GHz`): `0.0`
+  - otherwise: `-0.5`
+- `--uvminim` (if omitted): defaults to `10` for non-LOFAR telescopes.
+
+When using `--auto` on MeerKAT, additional settings are applied:
+
+- enables `--forwidefield`
+- keeps `--update-uvmin` disabled
+- keeps `--usemodeldataforsolints` disabled
+- sets `--multiscale-start=0`
+- enables `--noarchive`
+- enables `--auto-flag-antennas` (if not set by user)
+- for non-bandpass runs, it can also enable `--autofrequencyaverage`, `--multiscale`, and `--mask-extended` when not explicitly set by the user.
+- if `--imsize` is not set and `--auto` is used in DI (non-DDE), `--imsize` defaults to `12000`.
+
+Notes:
+
+- `--forwidefield` sets `--doflagging=False` and disables `--clipsolutions` (see [Solution-based flagging (`--doflagging`)](FACETSELFCAL-OVERVIEW#solution-based-flagging---doflagging)).
+- If `--parallelgridding=0` or `--paralleldeconvolution=0`, these are auto-tuned from image size (for MeerKAT, `paralleldeconvolution` is set to `1200` for sufficiently large images).
+- If extraction uses `--remove-outside-center-box=auto`, the minimum extraction size for MeerKAT uses primary-beam scaling.
