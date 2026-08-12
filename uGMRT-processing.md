@@ -164,6 +164,21 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C380_bandpass --uvmin=50
     --aoflagger-strategy-correcteddata=bandpass2GMRT_RRLL.lua <your.ms.3C380>
 ```
 
+### Combining multiple bandpass solutions (optional)
+If multiple bandpass H5 solution files were produced (e.g. from separate bandpass calibrator scans), you can optionally merge them into a single solution file with the `merge_bandpass.py` helper script before using it in the DI step:
+
+```bash
+python /<path>/lofar_facet_selfcal/submods/merge_bandpass.py merged_output.h5 bandpass_solution1.h5 bandpass_solution2.h5 ... bandpass_solutionN.h5 --phase-from-first
+```
+
+This averages the amplitudes of all the input solutions in the output, while `--phase-from-first` copies the phase solutions from the first input file and only merges phases for antennas that are missing there (useful because phases can be less stable to average across scans (e.g., due to the ionosphere), while amplitudes/bandpass shapes tend to be more repeatable). The merged file can then be placed in `/<path>/bandpass_h5/` and referenced with `--preapplybandpassH5-list`.
+
+The script combines the `phase000` and `amplitude000` soltabs over the union of antennas from all inputs, keeping polarizations independent, and weights each input by its number of time slots. Phases are referenced to a common antenna, amplitudes are combined independently, and flags are handled per antenna/frequency/polarization. The output contains two time slots at the global minimum and maximum of the input times.
+
+For the full list of options (e.g. `--method {average,median}`, `--reference-antenna`, `--flag-policy {any,all}`, `--amplitude-from-first`), see:
+```bash
+python /<path>/lofar_facet_selfcal/submods/merge_bandpass.py -h
+```
 
 ## Direction-independent self-calibration
 

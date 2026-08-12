@@ -187,6 +187,22 @@ python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> -
 ```
 `--preapplybandpassH5-list` selects the bandpass correction H5 solution files. Multiple H5 files can be present, and the closest matching in time to the MS will be used with the wildcard pattern. This makes it easy if you have multiple MSs of your target field, where you can put all the bandpass H5 solutions in a specific location. It is also useful because if a bandpass calibrator was observed multiple times within an observing run, facetselfcal will produce multiple bandpass solutions and, by placing them all in a single location, it will pick the best matching one in time for you. You can also provide a list of individual H5 files or a single one if you want to force it to use a specific h5 bandpass solution file(s).
 
+### Combining multiple bandpass solutions (optional)
+Instead of (or in addition to) letting `--preapplybandpassH5-list` pick the closest-matching solution file in time, you can merge multiple bandpass H5 solution files into a single solution file with the `merge_bandpass.py` helper script:
+
+```bash
+python /<path>/lofar_facet_selfcal/submods/merge_bandpass.py merged_output.h5 bandpass_solution1.h5 bandpass_solution2.h5 ... bandpass_solutionN.h5 --phase-from-first
+```
+
+This averages the amplitudes of all the input solutions in the output, while `--phase-from-first` copies the phase solutions from the first input file and only merges phases for antennas that are missing there (useful because phases can be less stable to average across observations, while amplitudes/bandpass shapes tend to be more repeatable). The merged file can then be used with `--preapplybandpassH5-list`.
+
+The script combines the `phase000` and `amplitude000` soltabs over the union of antennas from all inputs, keeping polarizations independent, and weights each input by its number of time slots. Phases are referenced to a common antenna, amplitudes are combined independently, and flags are handled per antenna/frequency/polarization. The output contains two time slots at the global minimum and maximum of the input times.
+
+For the full list of options (e.g. `--method {average,median}`, `--reference-antenna`, `--flag-policy {any,all}`, `--amplitude-from-first`), see:
+```bash
+python /<path>/lofar_facet_selfcal/submods/merge_bandpass.py -h
+```
+
 ---
 
 ## Defaults and automatic behavior (MeerKAT)
