@@ -199,7 +199,7 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --uvminim=10 
     --aoflagger --preapplybandpassH5-updateweights=False \
     --aoflagger-correcteddata-selfcalcycle-list=[3] \
     --aoflagger-afterbandpassapply \
-    --aoflagger-strategy-afterbandpassapply=defaultGMRT_allvispol.lua <your.ms.TARGETNAME>
+    --aoflagger-strategy-afterbandpassapply=defaultGMRT_RRLL.lua <your.ms.TARGETNAME>
 ```
 
 Here is it assumed the [bandpass](https://github.com/rvweeren/lofar_facet_selfcal/wiki/uGMRT-processing#bandpass-and-flux-scale-calibration) solution file(s) are matching this pattern location `/<path>/bandpass_h5/*.h5`
