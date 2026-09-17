@@ -180,21 +180,14 @@ python /<path>/lofar_facet_selfcal/facetselfcal.py -i imageDI_bandpass --bandpas
 
 This works automatically for the primary calibrators J1939-6342 and J0408-6545. The models for these calibrators will be set for L-band based on models provided [here](https://github.com/ska-sa/katsdpcal/tree/master/katsdpcal/conf/sky_models). The above step will produce one or more bandpass H5 correction/solution files named `bandpass_skyselfcalcycle000_<yourbandpasscalibrator.ms>.copy.avg.h5` or similar. This file will also contain the flux-scale correction. Multiple H5 files are produced in case the MS is time split (which happens if a non-regular time axis is present in the MS and the bandpass calibrator was observed multiple times). The one or more bandpass H5 files are input for the DI self-calibration step. To avoid clutter, it is easy to copy the bandpass H5 files to a separate directory, `/<path>/bandpass_h5/`.
 
-Then you can proceed as follows with the DI self-calibration:
-```python
-python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> --auto \
-   --preapplybandpassH5-list="['/<path>/allbandpass_h5/bandpass*.h5']" <yourtarget.ms>
-```
-`--preapplybandpassH5-list` selects the bandpass correction H5 solution files. Multiple H5 files can be present, and the closest matching in time to the MS will be used with the wildcard pattern. This makes it easy if you have multiple MSs of your target field, where you can put all the bandpass H5 solutions in a specific location. It is also useful because if a bandpass calibrator was observed multiple times within an observing run, facetselfcal will produce multiple bandpass solutions and, by placing them all in a single location, it will pick the best matching one in time for you. You can also provide a list of individual H5 files or a single one if you want to force it to use a specific h5 bandpass solution file(s).
-
 ### Combining multiple bandpass solutions (optional)
-Instead of (or in addition to) letting `--preapplybandpassH5-list` pick the closest-matching solution file in time, you can merge multiple bandpass H5 solution files into a single solution file with the `merge_bandpass.py` helper script:
+If multiple bandpass H5 solution files were produced (e.g. if the bandpass calibrator was observed multiple times), you can optionally merge them into a single solution file with the `merge_bandpass.py` helper script before using it in the DI step:
 
 ```bash
 python /<path>/lofar_facet_selfcal/submods/merge_bandpass.py merged_output.h5 bandpass_solution1.h5 bandpass_solution2.h5 ... bandpass_solutionN.h5 --phase-from-first
 ```
 
-This averages the amplitudes of all the input solutions in the output, while `--phase-from-first` copies the phase solutions from the first input file and only merges phases for antennas that are missing there (useful because phases can be less stable to average across observations, while amplitudes/bandpass shapes tend to be more repeatable). The merged file can then be used with `--preapplybandpassH5-list`.
+This averages the amplitudes of all the input solutions in the output, while `--phase-from-first` copies the phase solutions from the first input file and only merges phases for antennas that are missing there (useful because phases can be less stable to average across observations, while amplitudes/bandpass shapes tend to be more repeatable). The merged file can then be placed in `/<path>/bandpass_h5/` and referenced with `--preapplybandpassH5-list` (pointing directly to the file rather than using a wildcard).
 
 The script combines the `phase000` and `amplitude000` soltabs over the union of antennas from all inputs, keeping polarizations independent, and weights each input by its number of time slots. Phases are referenced to a common antenna, amplitudes are combined independently, and flags are handled per antenna/frequency/polarization. The output contains two time slots at the global minimum and maximum of the input times.
 
@@ -202,6 +195,13 @@ For the full list of options (e.g. `--method {average,median}`, `--reference-ant
 ```bash
 python /<path>/lofar_facet_selfcal/submods/merge_bandpass.py -h
 ```
+
+Then you can proceed as follows with the DI self-calibration:
+```python
+python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> --auto \
+   --preapplybandpassH5-list="['/<path>/bandpass_h5/bandpass*.h5']" <yourtarget.ms>
+```
+`--preapplybandpassH5-list` selects the bandpass correction H5 solution files. Multiple H5 files can be present, and the closest matching in time to the MS will be used with the wildcard pattern. This makes it easy if you have multiple MSs of your target field, where you can put all the bandpass H5 solutions in a specific location. It is also useful because if a bandpass calibrator was observed multiple times within an observing run, facetselfcal will produce multiple bandpass solutions and, by placing them all in a single location, it will pick the best matching one in time for you. You can also provide a list of individual H5 files or a single one if you want to force it to use a specific h5 bandpass solution file(s). This is specifically relevant if you produced a merged bandpass file; in that case, point directly to that merged file (e.g., `--preapplybandpassH5-list="['/<path>/bandpass_h5/merged_output.h5']"`) and do not use a wildcard.
 
 ---
 
