@@ -8,6 +8,7 @@ Welcome to the lofar_facet_selfcal wiki!
    - [MeerKAT processing](MeerKAT-processing)
    - [uGMRT processing](uGMRT-processing)
    - [ASKAP processing](ASKAP-processing)
+   - [(E)VLA processing](VLA-processing)
 3. Run direction-independent self-calibration (DI) first.
 4. If needed, do extraction (region-of-interest split) before DD.
 5. Run direction-dependent self-calibration (DD) with a directions file.
@@ -18,3 +19,4 @@ Welcome to the lofar_facet_selfcal wiki!
 - [MeerKAT processing](MeerKAT-processing)
 - [uGMRT processing](uGMRT-processing)
 - [ASKAP processing](ASKAP-processing)
+- [(E)VLA processing](VLA-processing)

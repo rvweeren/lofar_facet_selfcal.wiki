@@ -20,6 +20,8 @@ split_multidir_ms('yourSPDcalibrated.ms')
 
 This will produce measurement sets for all fields contained in the multi-source MS. The target field MS can then be self-calibrated with facetselfcal. The self-calibration usually consists of two main steps: direction-independent (DI) self-calibration and direction-dependent (DD) self-calibration. It is often beneficial to use the extract option after the DI self-calibration to reduce the field of view for DD self-calibration in order to speed up the processing. The extent to which the field of view can be reduced can differ significantly between fields and the observed frequency band.
 
+**Input MS requirements:** facetselfcal can only work with Measurement Sets that contain all four correlations/polarizations: `XX, XY, YX, YY` or `RR, RL, LR, LL`. If the data contain only two polarizations (`XX, YY` or `RR, LL`), it might be possible to convert them back to a four-polarization set using [`fix_twopol_ms.py`](https://github.com/rvweeren/lofar_facet_selfcal/blob/main/submods/fix_twopol_ms.py). Measurement Sets averaged with CASA have also been known to cause issues, so avoid CASA averaging where possible. Similarly, using CASA `split()` with `keepflags=False` will likely result in a non-regular baseline-time grid, so this should also be avoided.
+
 For telescope-specific defaults and automatic behavior, see [Defaults and automatic behavior (MeerKAT)](#defaults-and-automatic-behavior-meerkat). For generic extraction behavior and list-based calibration controls, see [FACETSELFCAL-OVERVIEW](FACETSELFCAL-OVERVIEW).
 
 ### Direction-independent self-calibration
