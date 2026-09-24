@@ -82,7 +82,7 @@ For example, a direction-independent self-calibration run on the concatenated L-
 ```bash
 python /<path>/lofar_facet_selfcal/facetselfcal.py \
     -i im_VLA \
-    --fitspectralpol=0 \
+    --fitspectralpol=5 \
     --channelsout=8 \
     --niter=35000 \
     --multiscale \
