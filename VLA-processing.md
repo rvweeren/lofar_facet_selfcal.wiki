@@ -122,7 +122,7 @@ It is also possible to provide the separate SPW MSs directly to facetselfcal. In
 ```bash
 python /<path>/lofar_facet_selfcal/facetselfcal.py \
     -i im_VLA_separate_spws \
-    --fitspectralpol=0 \
+    --fitspectralpol=5 \
     --channelsout=8 \
     --niter=35000 \
     --multiscale \
