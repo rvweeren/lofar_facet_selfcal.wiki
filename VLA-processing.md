@@ -47,7 +47,7 @@ split(
 )
 ```
 
-The `field` value can be a field name or field ID. The CASA task parameter is `keepflags` (without an underscore).
+The `field` value can be a field name or field ID. The CASA task parameter is `keepflags`.
 
 ### Split by spectral window
 
