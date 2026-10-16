@@ -1,7 +1,7 @@
 ## Processing ASKAP Data with facetselfcal
 
-For ASKAP processing with `facetselfcal`, the expected starting point is data that has already passed the standard ASKAP reduction pipelines.
-Primary beam correction is not handled here and must be applied by the user.
+For ASKAP processing with `facetselfcal`, the expected starting point is data that have already been processed by the standard ASKAP reduction pipeline.
+Primary-beam correction is not handled by facetselfcal and must be applied by the user.
 
 As with other telescopes, a typical workflow is:
 1. Run direction-independent (DI) self-calibration.
@@ -34,7 +34,7 @@ The options:
 --remove-outside-center --remove-outside-center-box=3
 ```
 
-create an extracted dataset covering a `3 x 3` degree region. This is intended for subsequent DD calibration.
+create an extracted dataset covering a `3 x 3` degree region, intended for subsequent DD calibration. The extracted Measurement Set is named `<your_target.ms>.copy.extracted` (see the [extraction section](FACETSELFCAL-OVERVIEW#extraction-options-in-facetselfcal)).
 
 - If you do not plan to run DD, you can remove these options.
 - If you do plan to run DD, adjust the extraction size to your science target and field.
@@ -52,12 +52,12 @@ python /<path>/lofar_facet_selfcal/facetselfcal.py -i imageDD --robust=0 --skipb
     --soltypecycles-list=[0,0,1] --smoothnessconstraint-list=[100.,150.,100.] \
     --imsize=5400 --pixelscale=2 --channelsout=8 --niter=40000 --start=0 --stop=5 \
     --multiscale --multiscale-start=0 --parallelgridding=5 --multiscalemaxscales=6 \
-    --paralleldeconvolution=1200 --DDE --ddpsfgrid=3 --facetdirection=directions.txt \
+    --paralleldeconvolution=1200 --DDE --ddpsfgrid=3 --facetdirections=directions.txt \
     --antennaconstraint-list="['core',None,None]" \
     <your_target.ms>.copy.extracted
 ```
 
-Here `--imsize=5400` is used to cover the extracted `3 x 3` degree region with `--pixelscale=2`.
+Here `--imsize=5400` covers the extracted `3 x 3` degree region with `--pixelscale=2`.
 
 ---
 
@@ -80,8 +80,8 @@ Directions can be handpicked (for example in DS9 by inspecting DI/DD images):
 254.5139036 -78.1059148 0 ['1min','3min','60min'] [100,150,100] [True,True,True]
 ```
 
-As on the other processing pages, ensure the per-direction list lengths match your `--soltype-list`.
-The per-direction columns (`start`, `solints`, `smoothness`, `soltypelist_includedir`) follow the same general behavior documented in [Basic direction-independent self-calibration settings](FACETSELFCAL-OVERVIEW#basic-direction-independent-self-calibration-settings).
+Ensure the per-direction list lengths match your `--soltype-list`. In this example the last direction is excluded from the `scalarcomplexgain` solve.
+The per-direction columns (`start`, `solints`, `smoothness`, `soltypelist_includedir`) are described in the [directions file section of the MeerKAT page](MeerKAT-processing#direction-dependent-self-calibration).
 
 ---
 
@@ -104,4 +104,4 @@ Notes:
 - `--forwidefield` sets `--doflagging=False` and disables `--clipsolutions` (see [Solution-based flagging (`--doflagging`)](FACETSELFCAL-OVERVIEW#solution-based-flagging---doflagging)).
 - If `--parallelgridding=0` or `--paralleldeconvolution=0`, these are auto-tuned from image size.
 - If extraction uses `--remove-outside-center-box=auto`, the ASKAP minimum extraction size is tied to primary-beam scaling (`1.83 * (850 MHz / frequency)` in degrees).
-- Compared to LOFAR/MeerKAT, telescope-specific `--auto` presets are more limited for ASKAP, so manual tuning of key parameters is often expected.
+- There is no ASKAP-specific `--auto` preset comparable to LOFAR and MeerKAT, so manual tuning of key parameters is expected.

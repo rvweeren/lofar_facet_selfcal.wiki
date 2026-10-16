@@ -1,3 +1,5 @@
+This page describes the concepts and options shared by all telescopes. For telescope-specific workflows, see the processing guides linked from [Home](Home).
+
 ***
 
 ## Using the facetselfcal Python functions
@@ -6,7 +8,7 @@ If facetselfcal is already installed in the Python path:
 ```python
 from facetselfcal.main import *
 ```
-For facetselfcal downloaded/copied to a specific location `/<path>/lofar_facet_selfcal/` (for example, if you pulled the latest version from GitHub):
+If facetselfcal was downloaded or copied to a specific location `/<path>/lofar_facet_selfcal/` (for example, if you pulled the latest version from GitHub):
 ```python
 import sys
 sys.path.insert(1, "/<path>/lofar_facet_selfcal/")
@@ -19,14 +21,12 @@ from facetselfcal.main import *
 
 facetselfcal performs iterative self-calibration cycles. In each cycle, the following steps are executed:
 
-1. Start from the original DATA (this remains unchanged across all cycles).
-2. Apply the current sky model (MODEL_DATA) and solve for the requested calibration effects.
-3. Pre-apply each solution in sequence, progressively perturbing the model.
-4. Produce an updated CORRECTED_DATA at the end of the cycle.
+1. Start from the original `DATA` column (this remains unchanged across all cycles).
+2. Solve for the requested calibration effects against the current sky model (`MODEL_DATA`).
+3. Solve the solution types in the order given in `--soltype-list`; each solution is pre-applied before the next one is solved (so later solves act as perturbations on top of earlier ones).
+4. Apply all solutions to produce an updated `CORRECTED_DATA` column, and image it to obtain an improved sky model for the next cycle.
 
-With each cycle, the quality of MODEL_DATA improves, while DATA always remains the original measurement set.
-
-
+With each cycle the quality of `MODEL_DATA` improves, while `DATA` always remains the original data.
 
 ### Key control parameters
 
@@ -41,13 +41,18 @@ All parameter lists must have matching lengths, as entries are applied in order.
   Solution interval corresponding to each solution type.  
   Example:
   `--solint-list="['1min','30min']"`  
-  Units can be sec, min, hr, or an integer specifying the number of integrations.
+  Units can be `s`/`sec`, `min`, or `hr` (e.g. `'64s'`, `'20min'`, `'1hr'`). Alternatively, give a list of integers specifying the number of integrations (timesteps). Do not mix strings with units and integers in one list.
 
 - `--smoothnessconstraint-list`  
   Frequency smoothness constraint (in MHz) for each solution type.  
   Example:
   `--smoothnessconstraint-list=[100.,150.]`  
   Solutions are computed per channel but constrained to vary smoothly over the specified frequency scale.
+
+- `--nchan-list`  
+  Number of channels per solution for each solution type (the frequency solution interval; default `1`, i.e. one solution per channel).  
+  Example:
+  `--nchan-list=[1,1]`
 
 - `--soltypecycles-list`  
   Specifies the first self-calibration cycle (0-based) in which each solution type is enabled.  
@@ -60,14 +65,15 @@ All parameter lists must have matching lengths, as entries are applied in order.
 
 ### Antenna and direction reset controls
 
-These are facetselfcal options and are list-based controls matched to `--soltype-list` order.
+These are list-based controls with one entry per solution type, matched to the `--soltype-list` order.
 
 - `--antennaconstraint-list`  
   Restricts which antennas are used in each solve step.  
   Use one entry per solve type, for example:
   `--antennaconstraint-list="['core',None,None]"`  
-  Supported selector strings documented by facetselfcal are:
-  `superterp`, `coreandfirstremotes`, `core`, `remote`, `distantremote`, `all`, `international`, `alldutch`, `core-remote`, `coreandallbutmostdistantremotes`, `alldutchandclosegerman`, `alldutchbutnoST001`.
+  Supported selector strings for LOFAR are:
+  `superterp`, `core`, `corebutsuperterp`, `coreandfirstremotes`, `remote`, `closeremote`, `mediumremote`, `distantremote`, `all`, `international`, `closeinternational`, `distantinternational`, `alldutch`, `core-remote`, `coreandallbutmostdistantremotes`, `alldutchandclosegerman`, `alldutchbutnoST001`, `superstation`.  
+  For MeerKAT, uGMRT, and ASKAP only `core`, `remote`, and `all` are available. No selectors are defined for the VLA.  
   Use `None` for solve steps where no antenna constraint is needed.
 
 - `--resetsols-list`  
@@ -99,7 +105,7 @@ What it does:
   - `--flagslowamprms` for amplitude RMS threshold (default `7.0`)
   - `--flagslowphaserms` for phase RMS threshold (default `7.0`)
   - `--doflagslowphases` to include/exclude phase flagging.
-- If enabled, facetselfcal makes a backup of the H5 before running losoto flagging.
+- facetselfcal makes a backup of the H5 file before running the losoto flagging.
 
 When it is applied:
 
@@ -117,19 +123,15 @@ Important interactions:
 > Solution-based flagging can create a feedback loop across self-calibration cycles: flagged visibilities reduce the data available for the next solve, which can make some solutions noisier or less stable, causing additional flagging in later cycles.  
 > Monitor flagged fractions and solution plots per cycle, and consider relaxing or disabling `--doflagging` if you see progressive over-flagging.
 
-
-
 ### Cycle control
 
 - `--start`  
-  Index of the first self-calibration cycle. Use 0 for a fresh run.
+  Index of the first self-calibration cycle. Use `0` (the default) for a fresh run.
 
 - `--stop`  
-  Index of the final self-calibration cycle.  
+  Index of the final self-calibration cycle. If not set (and `--start=0`), it defaults to `10`, unless a telescope-specific `--auto` mode sets a different value.  
   When restarting, set:
   `--start=<previous stop>`
-
-
 
 ### Common solution types
 
@@ -148,13 +150,13 @@ Important interactions:
   Separate amplitude and phase solutions per polarization.
 
 Recommendation:  
-Prefer scalar solution types when instrumental calibration is already adequate.  
-Use per-polarization solutions only when necessary, for example:
+Prefer scalar solution types when the instrumental calibration is already adequate.  
+Use per-polarization solutions only when necessary, for example, in case of:
 - Differential Faraday rotation
 - Missing or imperfect instrumental polarization terms
 
 ### Example configuration
-```python
+```bash
 --soltype-list="['scalarphase','scalarcomplexgain']" \
 --solint-list="['1min','30min']" \
 --smoothnessconstraint-list=[100.,150.] \
@@ -179,56 +181,58 @@ There are **three options** for data extraction using `facetselfcal`:
 3. **Keep all data (DI only)**:  
    Keeps the full FoV but extracts the `CORRECTED_DATA` column. This is not available in DD mode.
 
-The extract step produces a new `<MS basename>.extracted` Measurement Set. Sources outside the relevant area are removed from the visibilities, except for **option 3**. For **option 2**, the data are also phase-shifted to the center of the specified box. In DD mode (options 1 or 2), the nearest direction-dependent calibration solution is applied to the extracted region.
+The extract step produces a new Measurement Set. Because facetselfcal works on a copy of the input data by default, it is named `<yourtarget.ms>.copy.extracted` (or `<yourtarget.ms>.extracted` when `--skipbackup` is used). Sources outside the relevant area are subtracted from the visibilities, except for **option 3**. For **option 2**, the data are also phase-shifted to the center of the specified box.
 
-In practice, **option 2** is most often used — simply place a DS9 box around your science target.
+In DD mode (options 1 or 2), the direction-dependent solution closest to the box center is applied to the extracted data, and the output is named `<yourtarget.ms>.copy.extracted_ddcor` instead. Use `--remove-outside-center-noddcor` if you do not want this solution applied. The name of the extracted Measurement Set is also written to `misc/extracted_ms.txt`, and the image size corresponding to the extracted region is printed in the terminal.
+
+In practice, **option 2** is used most often: simply place a DS9 box around your science target.
 
 ### When does extraction happen?
 
-Extraction always occurs **after** the self-calibration `--stop=<number>` cycle and if `--remove-outside-center --remove-outside-center-box=<option>` is included.  
-For example, if you run with `--stop=3`, the extract will happen after cycle 3.
+Extraction is enabled with `--remove-outside-center --remove-outside-center-box=<option>` and always occurs **after** the final self-calibration cycle (`--stop=<number>`).  
+For example, if you run with `--stop=3`, the extraction happens after cycle 3.
 
 ### Examples of how to use each option
 
 1. **Square center box**:
-```python
+```bash
 --remove-outside-center --remove-outside-center-box=0.5
 ```
 Extracts a `0.5° × 0.5°` box centered on the FoV.
 
 2. **Custom DS9 region**:
-```python
+```bash
 --remove-outside-center --remove-outside-center-box=yoursquareboxds9.reg
 ```
 Where `yoursquareboxds9.reg` is a DS9 region file in WCS coordinates defining a rectangular region.
 
 3. **Keep all (DI only)**:
-```python
+```bash
 --remove-outside-center --remove-outside-center-box="keepall"
 ```
 No sources are removed; this simply splits off the `CORRECTED_DATA` column.
 
-### What can you do with the `<MS basename>.extracted` MS?
+### What can you do with the extracted MS?
 
-Once you've created the `<MS basename>.extracted` Measurement Set, you can:
+Once you have created the extracted Measurement Set, you can:
 - Perform another DI or DD `facetselfcal` cycle, or
 - Directly image it with tools like WSClean or DDFacet.
 
 ### Examples
 
 If you are happy with the self-calibration after 3 cycles, you can extract a region like this:
-```python
+```bash
 --remove-outside-center --remove-outside-center-box=yourbox.reg --start=3 --stop=3
 ```
-This restarts from cycle 3 and immediately extracts using your specified region. Do **not** delete any previous self-cal products.
+This restarts from cycle 3 and immediately extracts using your specified region. Do **not** delete any previous self-calibration products, as they are needed for the restart.
 
 Alternatively, you can continue self-calibration for more cycles before extracting:
-```python
+```bash
 --remove-outside-center --remove-outside-center-box=0.5 --start=3 --stop=5
 ```
 
 Or extract from the beginning:
-```python
+```bash
 --remove-outside-center --remove-outside-center-box=0.5 --start=0 --stop=3
 ```
 This is useful if you already know your intended extraction region in advance (in this case, `--start=0` can be omitted as it is the default).

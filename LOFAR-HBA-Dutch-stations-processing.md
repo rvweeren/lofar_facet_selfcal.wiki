@@ -16,22 +16,24 @@ python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_target> --auto <y
 
 ### Direction-dependent (DD) auto run
 
+Here `<yourtarget.ms>.copy.extracted` stands for the extracted Measurement Set produced by the DI step (its exact name is written to `misc/extracted_ms.txt`), and `<imsize>` is the image size printed in the terminal after extraction. See [Extraction options in facetselfcal](FACETSELFCAL-OVERVIEW#extraction-options-in-facetselfcal).
+
 ```bash
-python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDD_target> --auto --DDE --imsize=<imsize> <yourtarget.extracted.ms>
+python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDD_target> --auto --DDE --imsize=<imsize> <yourtarget.ms>.copy.extracted
 ```
 
 ---
 
 ## What `--auto` does in DI mode (LOFAR HBA, Dutch-only)
 
-When `--auto` is used for LOFAR HBA Dutch stations-only data and without `--DDE`, facetselfcal sets/tunes the following:
+When `--auto` is used for LOFAR HBA Dutch stations-only data without `--DDE`, facetselfcal sets or tunes the following:
 
 - enables `--forwidefield`
 - enables `--update-uvmin` if the user did not set it
 - enables `--autofrequencyaverage` if the user did not set it
 - enables `--update-multiscale` for HBA if the user did not set it
 - sets `--usemodeldataforsolints=True`
-- if `--start=0` and `--stop` is not set, defaults to `--stop=10`
+- if `--start=0` and `--stop` is not set, defaults to `--stop=10` (the general facetselfcal default)
 
 ### What is solved in auto DI mode
 
@@ -54,7 +56,7 @@ In practice for LOFAR HBA Dutch-only DI auto mode this means:
    - optionally a **remote** solve as the following perturbation
 
 3. **`scalarcomplexgain` solve**  
-   This is the slower amplitude+phase solve in Stokes I, intended to capture bandpass-like and gain-amplitude structure after the fast phase/TEC corrections have stabilized the data.
+   This is the slower amplitude and phase solve in Stokes I, intended to capture bandpass-like and gain-amplitude structure after the fast phase/TEC corrections have stabilized the data.
 
 ### How auto DI determines solution intervals
 
@@ -80,7 +82,7 @@ For `scalarcomplexgain`:
 
 - the solint is also recomputed from model S/N
 - it is prevented from becoming unrealistically short or long
-- if the data are too weak for a stable frequency-dependent gain solve, facetselfcal can switch to an `--antennaconstraint-list='all'` style solve with `nchan=0` (no frequency dependence)
+- if the data are too weak for a stable frequency-dependent gain solve, facetselfcal can switch to a solve with antenna constraint `all` and `nchan=0` (no frequency dependence)
 - if the target is too faint for a meaningful slow gain solve, that solve can be disabled
 
 ### How auto DI sets smoothness constraints
@@ -138,7 +140,7 @@ DD solve list defaults set by auto:
 
 Imaging defaults relevant for DD:
 
-- `--uvminim=10` in DDE mode for LOFAR
+- `--uvminim=10` in DDE mode for LOFAR (instead of `80`)
 - `--pixelscale=1.5` remains the HBA Dutch-only default if not explicitly changed
 
 ### How `--auto-directions` behaves in LOFAR DD

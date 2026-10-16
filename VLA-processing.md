@@ -1,6 +1,6 @@
 ## Processing (E)VLA data with facetselfcal
 
-This page describes a typical workflow for VLA data. The example given is for an L-band A-configuration observation. For the shared facetselfcal concepts and options, see [FACETSELFCAL-OVERVIEW](FACETSELFCAL-OVERVIEW).
+This page describes a typical workflow for (E)VLA data. The example given is for an L-band A-configuration observation. For the shared facetselfcal concepts and options, see [FACETSELFCAL-OVERVIEW](FACETSELFCAL-OVERVIEW).
 
 > [!WARNING]
 > Only EVLA L-band data have been tested with this workflow so far. Processing other (E)VLA data, including other frequency bands, should therefore be considered experimental.
@@ -47,7 +47,7 @@ split(
 )
 ```
 
-The `field` value can be a field name or field ID. The CASA task parameter is `keepflags`.
+The `field` value can be a field name or a field ID.
 
 ### Split by spectral window
 
@@ -61,11 +61,11 @@ split_ms_spws('target.ms')
 mslist = sorted(glob.glob('target_spw*.ms'))
 ```
 
-For an input named `target.ms`, the function writes files such as `target_spw000.ms`, `target_spw001.ms`, `target_spw002.ms`, `target_spw003.ms`, and so on. The function should be run from the directory where the output MSs are intended to be stored.
+For an input named `target.ms`, the function writes `target_spw000.ms`, `target_spw001.ms`, `target_spw002.ms`, and so on. Run it from the directory where the output MSs should be stored.
 
 ### Concatenate the spectral windows
 
-Combine the spectral-window MSs into a wideband MS with `concat_ms_from_same_obs`. The function groups inputs by observation (in case there are multiple different observations of the same target) and appends an observation number to the output name:
+Combine the spectral-window MSs into a wideband MS with `concat_ms_from_same_obs`. The function groups the inputs by observation (in case there are multiple observations of the same target) and appends an observation number to the output name:
 
 ```python
 from facetselfcal.main import concat_ms_from_same_obs
@@ -100,7 +100,7 @@ python /<path>/lofar_facet_selfcal/facetselfcal.py \
     wide_Lband_0.ms
 ```
 
-In this example, `--clipsolutions` flags scalar solution amplitudes below `0.667` or above `1.5`; the corresponding visibilities are then flagged. These are the default clipping limits in facetselfcal. To override them, add `--clipsolhigh` and/or `--clipsollow` to the command. For example:
+In this example, `--clipsolutions` flags solutions with scalar amplitudes below `0.667` or above `1.5`, and the corresponding visibilities are then flagged. These are the default clipping limits in facetselfcal. To override them, add `--clipsolhigh` and/or `--clipsollow` to the command. For example:
 
 ```bash
 --clipsolutions \
@@ -110,8 +110,8 @@ In this example, `--clipsolutions` flags scalar solution amplitudes below `0.667
 
 The values are solution-amplitude limits, not RMS thresholds. Choose them after inspecting the amplitude-solution plots. The options apply only when `--clipsolutions` is enabled. This clipping mechanism is separate from the losoto-based solution flagging controlled by `--doflagging`.
 
-`--doflagging=False` disables the additional losoto-based solution flagging step, which uses RMS outlier detection. It is disabled here because the nonzero values in `--smoothnessconstraint-list` correlate neighboring frequency solutions, making the RMS outlier statistics less reliable for this setup.
-With `--doflagging=True`, facetselfcal can flag anomalous amplitude and phase solutions using smoothness and RMS criteria. Inspect the amplitude and phase solution plots carefully when enabling it, because it can lead to overflagging. This step is intended for solution tables with multiple time and frequency samples; use it only when the input data provide enough samples along both axes for meaningful statistics.
+`--doflagging=False` disables the additional losoto-based solution flagging step, which uses RMS outlier detection (see [Solution-based flagging (`--doflagging`)](FACETSELFCAL-OVERVIEW#solution-based-flagging---doflagging)). It is disabled here because the nonzero values in `--smoothnessconstraint-list` correlate neighboring frequency solutions, making the RMS outlier statistics less reliable for this setup.
+With `--doflagging=True`, facetselfcal can flag anomalous amplitude and phase solutions using smoothness and RMS criteria. Inspect the amplitude and phase solution plots carefully when enabling it, because it can lead to overflagging. This step is intended for solution tables with multiple time and frequency samples; use it only when the data provide enough samples along both axes for meaningful statistics.
 
 The image name `im_VLA` is a basename; facetselfcal will append the self-calibration cycle and image-product suffixes. Adjust the image size, averaging, solution intervals, and number of cycles for the observation and available computing resources.
 
@@ -142,4 +142,4 @@ python /<path>/lofar_facet_selfcal/facetselfcal.py \
 
 This approach works only when the signal-to-noise ratio within each individual SPW is sufficient for the selected self-calibration settings. At frequencies higher than L-band, and in the more extended VLA configurations, the per-SPW signal-to-noise ratio may be too low. In those cases, concatenate the SPWs before self-calibration so that the calibration solutions benefit from the combined bandwidth.
 
-For further extraction or direction-dependent calibration options, see the [extraction and DD sections in FACETSELFCAL-OVERVIEW](FACETSELFCAL-OVERVIEW).
+For extraction options, see [Extraction options in facetselfcal](FACETSELFCAL-OVERVIEW#extraction-options-in-facetselfcal). For direction-dependent calibration and the directions file format, see the [direction-dependent section of the MeerKAT page](MeerKAT-processing#direction-dependent-self-calibration). Note that antenna-constraint selectors (`--antennaconstraint-list`) are not defined for the VLA.

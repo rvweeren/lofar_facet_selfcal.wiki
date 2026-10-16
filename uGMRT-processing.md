@@ -1,10 +1,8 @@
-
 ## Processing uGMRT Data with facetselfcal
 
 ***
 > [!WARNING]
-> uGMRT data processing with facetselfcal is still experimental (code below requires facetselfcal version 17.14.0 or higher)
-
+> uGMRT data processing with facetselfcal is still experimental (the code below requires facetselfcal version 17.14.0 or higher).
 
 ---
 
@@ -19,17 +17,15 @@ First, import the necessary functions into your Python environment.
 **If facetselfcal is installed in your Python path:**
 ```python
 from facetselfcal.main import *
-
 ```
 
-**If you downloaded the facetselfcal to a specific location (e.g., from GitHub):**
+**If you downloaded facetselfcal to a specific location (e.g., from GitHub):**
 
 ```python
 import sys
 # Update the path to your local directory
 sys.path.insert(1, "/<path>/lofar_facet_selfcal/")
 from facetselfcal.main import *
-
 ```
 
 ---
@@ -46,7 +42,6 @@ To convert the _UVFITS_ file to a CASA MeasurementSet:
 
 ```python
 gmrt_uvfits2ms('<your.UVFITS>', '<your.ms>')
-
 ```
 
 > [!NOTE]
@@ -60,16 +55,15 @@ uGMRT observations often contain multiple sources (e.g., calibrators and targets
 
 ```python
 split_multidir_ms('<your.ms>')
-
 ```
 
-This will generate multiple MS named `<your.ms>.<SOURCENAME>`, one for each source.
+This generates one MS per source, named `<your.ms>.<SOURCENAME>`.
 
 ---
 
 ## 4. Fix MeasurementSet Metadata
 
-Before further facetselfcal processing, you must fix several GMRT-specific issues. This step performs the following:
+Before further facetselfcal processing, several GMRT-specific issues must be fixed. This step performs the following:
 
 1. Sorts data by increasing frequency (specifically for Band 3).
 2. Adds missing **RL** and **LR** polarization products if only **RR** and **LL** were recorded.
@@ -85,14 +79,14 @@ python "/<path>/lofar_facet_selfcal/submods/fixuGMRT_revised.py" <your.ms.SOURCE
 
 ***
 > [!NOTE]
-> The example below is for a band4 observation with 400 MHz bandwidth. Other bands require adjusted setting.
+> The examples below are for a Band 4 observation with 400 MHz bandwidth. Other bands require adjusted settings.
 
-##  Bandpass and flux-scale calibration 
+## Bandpass and flux-scale calibration
 
-An example for a 4096 channel 3C147 observation:
+An example for a 4096-channel 3C147 observation:
 
 ```bash
-python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C147_bandpass --uvmin=500 --uvminim=10 \
+python /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C147_bandpass --uvmin=500 --uvminim=10 \
     --niter=1000 --aoflagger --aoflagger-strategy=bandpass1GMRT_StokesI.lua \
     --imsize=1024 --soltype-list="['complexgain']" --solint-list="['5sec']" \
     --soltypecycles-list=[0] --smoothnessconstraint-list="[0.]" --msinnchan=2688 --msinstartchan=30 \
@@ -102,11 +96,10 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C147_bandpass --uvmin=50
     --aoflagger-strategy-correcteddata=bandpass2GMRT_RRLL.lua <your.ms.3C147>
 ```
 
-This facetselfcal run produces a solution file `bandpass_skyselfcalcycle001_your.ms.3C147.copy.avg.h5` (or similar). 
+This facetselfcal run produces a solution file `bandpass_skyselfcalcycle001_your.ms.3C147.copy.avg.h5` (or similar).
 
 > [!NOTE]
-> This step requires a Singularity container with CASA installed (because of the `--skymodelsetjy`). Alternatively, if you do not have Singularity container with CASA installed you can use a LOFAR (DP3 format) skymodel, see [below](https://github.com/rvweeren/lofar_facet_selfcal/wiki/uGMRT-processing#other-bandpass-calibrator-models).
-
+> This step requires a Singularity container with CASA installed (because of the `--skymodelsetjy`). Alternatively, if you do not have a Singularity container with CASA installed, you can use a LOFAR (DP3-format) skymodel; see [below](#other-bandpass-calibrator-models).
 
 ### Optimizing GMRT Data Selection
 
@@ -118,7 +111,7 @@ When reducing GMRT data, the parameters `--msinstartchan` and `--msinnchan` are 
 The final selected channel range spans from `msinstartchan` to `msinstartchan + msinnchan`. The optimal values depend on your total recorded channels (typically 2048 or 4096) and the specific frequency band used.
 
 #### Calculating Parameters Automatically
-If the desired frequency range is known, you can use the `facetselfcal` utility to calculate the correct values for your Measurement Set (MS). This will also ensure that the output MS of `facetselfcal` can be averaged by factors of 3 and 4 in frequency later (i.e., the number of output frequency channels will be divisible by 3 and 4).
+If the desired frequency range is known, you can use a `facetselfcal` utility function to calculate the correct values for your Measurement Set (MS). This also ensures that the output MS of `facetselfcal` can be averaged by factors of 3 and 4 in frequency later (i.e., the number of output frequency channels will be divisible by 3 and 4).
 
 ```python
 import sys
@@ -127,7 +120,7 @@ sys.path.insert(1, "/<path>/lofar_facet_selfcal/")
 from facetselfcal.main import *
 
 # Define input parameters:
-ms_name = 'your.ms' # this should be a dataset where no cutting was done before with msinnchan and msinstartchan
+ms_name = 'your.ms'  # this should be a dataset that was not previously cut with msinnchan and msinstartchan
 f_min = 555.e6   # Minimum usable frequency in Hz
 f_max = 812.5e6 # Maximum usable frequency in Hz
 
@@ -135,10 +128,9 @@ f_max = 812.5e6 # Maximum usable frequency in Hz
 get_startchan_nchan(get_frequencies_from_ms(ms_name), f_min, f_max)
 ```
 
-
 ### Removing bad antennas from the bandpass solutions
 
-Carefully inspect the bandpass solutions plots to find bad antennae. The plots can be found in the directory solution_plots_<your.ms.3C147>.copy.avg (or similar). Bad antenna can then be flagged on the facetselfcal **input** MS as follows:
+Carefully inspect the bandpass solution plots to find bad antennas. The plots can be found in the directory `solution_plots_<your.ms.3C147>.copy.avg` (or similar). Bad antennas can then be flagged in the facetselfcal **input** MS as follows:
 
 ```python
 import sys
@@ -147,14 +139,13 @@ from facetselfcal.main import *
 flag_antenna_taql('<your.ms.3C147>',['C05','W04'])
 ```
 
-After flagging rerun the facetselfcal bandpass calibration using precisely the same command. Verify that the bad antenna solutions are not visible anymore in the plots. Alternatively, you can rerun the facetselfcal bandpass calibration by adding the option `--flag-antenna-list="['C05','W04']"` to the command.
+After flagging, rerun the facetselfcal bandpass calibration using precisely the same command. Verify that the bad antenna solutions are no longer visible in the plots. Alternatively, you can rerun the facetselfcal bandpass calibration by adding the option `--flag-antenna-list="['C05','W04']"` to the command.
 
- 
 ### Other bandpass calibrator models
-For sources that do not have (detailed) CASA models (e.g., 3C196, 3C380, and 3C295) you can download these LOFAR [LINC](https://git.astron.nl/RD/LINC/-/tree/master/skymodels?ref_type=heads) model and use them as follows:
+For sources that do not have (detailed) CASA models (e.g., 3C196, 3C380, and 3C295), you can download the corresponding LOFAR [LINC](https://git.astron.nl/RD/LINC/-/tree/master/skymodels?ref_type=heads) skymodels and use them as follows:
 
 ```bash
-python  /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C380_bandpass --uvmin=500 --uvminim=10 \
+python /<path>/lofar_facet_selfcal/facetselfcal.py -i 3C380_bandpass --uvmin=500 --uvminim=10 \
     --niter=1000 --aoflagger --aoflagger-strategy=bandpass1GMRT_StokesI.lua \
     --imsize=1024 --soltype-list="['complexgain']" --solint-list="['5sec']" \
     --soltypecycles-list=[0] --smoothnessconstraint-list="[0.]" --msinnchan=2688 --msinstartchan=30 \
@@ -182,11 +173,11 @@ python /<path>/lofar_facet_selfcal/submods/merge_bandpass.py -h
 
 ## Direction-independent self-calibration
 
-To avoid clutter, copy the bandpass H5 file(s) produced above to a separate directory, `/<path>/bandpass_h5/`. 
-It is best to run the **direction-independent (DI)** self-calibration step in a separate directory from the [bandpass step](https://github.com/rvweeren/lofar_facet_selfcal/wiki/uGMRT-processing#bandpass-and-flux-scale-calibration) above to avoid mixing up output.
+To avoid clutter, copy the bandpass H5 file(s) produced above to a separate directory, e.g. `/<path>/bandpass_h5/`.
+It is best to run the **direction-independent (DI)** self-calibration step in a separate directory from the [bandpass step](#bandpass-and-flux-scale-calibration) above to avoid mixing up output.
 
 ```bash
-python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --uvminim=10 \
+python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --uvminim=10 \
     --multiscale --multiscale-start=0 --imsize=8192 \
     --soltype-list="['scalarphase','complexgain']" --solint-list="['20s','1min']" \
     --nchan-list=[4,8] --soltypecycles-list=[0,2] \
@@ -202,13 +193,13 @@ python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --uvminim=10 
     --aoflagger-strategy-afterbandpassapply=defaultGMRT_allvispol.lua <your.ms.TARGETNAME>
 ```
 
-Here is it assumed the [bandpass](https://github.com/rvweeren/lofar_facet_selfcal/wiki/uGMRT-processing#bandpass-and-flux-scale-calibration) solution file(s) are matching this pattern location `/<path>/bandpass_h5/*.h5`. If you produced a merged bandpass file, point directly to that file (e.g. `--preapplybandpassH5-list="['/<path>/bandpass_h5/merged_output.h5']"`) and do not use a wildcard.
+Here it is assumed that the [bandpass](#bandpass-and-flux-scale-calibration) solution file(s) match the pattern `/<path>/bandpass_h5/bandpass*.h5`. If you produced a merged bandpass file, point directly to that file (e.g. `--preapplybandpassH5-list="['/<path>/bandpass_h5/merged_output.h5']"`) and do not use a wildcard.
 
-If `--flag-antenna-list=[<list of antenna names>]` was specified during the bandpass step also add it to the DI step.
+If `--flag-antenna-list="[<list of antenna names>]"` was specified during the bandpass step, also add it to the DI step.
 
-Use the same values as in the bandpass step for `--msinstartchan` and `--msinnchan`, [as explained here](https://github.com/rvweeren/lofar_facet_selfcal/wiki/uGMRT-processing#optimizing-gmrt-data-selection)
+Use the same values for `--msinstartchan` and `--msinnchan` as in the bandpass step, [as explained here](#optimizing-gmrt-data-selection).
 
-Carefully inspect the solutions plots to find bad antennae and timeranges for the target field data. The plots can be found in the directory solution_plots_<your.ms.TARGETNAME>.copy.avg (or similar). For example, the first 2.5 hrs of C08 can be flagged on the **input** MS as follows:
+Carefully inspect the solution plots to find bad antennas and time ranges for the target field data. The plots can be found in the directory `solution_plots_<your.ms.TARGETNAME>.copy.avg` (or similar). For example, the first 2.5 hours of antenna C08 can be flagged in the **input** MS as follows:
 
 ```python
 import sys
@@ -218,31 +209,32 @@ flag_antenna_timerange_ms('<your.ms.TARGETNAME>', '00:00:00..02:30:00', 'C08') #
 ```
 Re-run the DI self-calibration after flagging new bad antennas or problematic time ranges.
 
-
-### Starting models 
-The above DI example with the `--startfromgsm` starts from a very low resolution global sky model made from VLSS, TGSS, WENSS, and NVSS. It is advisable to use a better starting model (in particular for band4 and band5 observations). Various options exists:
-* `--skymodel`: a skymodel in DP3 format, you can make one with [PyBDSF](https://pybdsf.readthedocs.io/en/latest/) and use the the `write_catalog` function (`format='bbs'`).
-* `--startfromimage --skymodel=<FITSIMAGE>`: a FITS image (for example one from SPAM named `<SOURCENAME>.SP2B.FITS`)
-* `--startfromtgss`: start from a TGSS image (using [SkyView](https://skyview.gsfc.nasa.gov/)), most useful for band2 (and maybe band3)  
+### Starting models
+The DI example above uses `--startfromgsm`, which starts from a very low-resolution global sky model made from VLSS, TGSS, WENSS, and NVSS. It is advisable to use a better starting model (in particular for Band 4 and Band 5 observations). Various options exist:
+* `--skymodel`: a skymodel in DP3 format; you can make one with [PyBDSF](https://pybdsf.readthedocs.io/en/latest/) using the `write_catalog` function (`format='bbs'`).
+* `--startfromimage --skymodel=<FITSIMAGE>`: a FITS image (for example, one from SPAM named `<SOURCENAME>.SP2B.FITS`).
+* `--startfromtgss`: start from a TGSS image (using [SkyView](https://skyview.gsfc.nasa.gov/)); most useful for Band 2 (and possibly Band 3).
 
 ### Extraction
 
-After you are happy with your DI self-calibration carry out an extraction step, following the explanation [here](https://github.com/rvweeren/lofar_facet_selfcal/wiki/FACETSELFCAL-OVERVIEW#extraction-of-region-of-interest-or-splitting-corrected-data). Note that after extraction the imsize corresponding to the extracted region will be printed in the terminal. You can use this one for the direction-dependent self-calibration step below.
+Once you are happy with your DI self-calibration, carry out an extraction step, following the explanation [here](FACETSELFCAL-OVERVIEW#extraction-of-region-of-interest-or-splitting-corrected-data). After extraction, the imsize corresponding to the extracted region is printed in the terminal. You can use this one for the direction-dependent self-calibration step below.
 
 ## Direction-dependent self-calibration
 
-It is best to run this step in a separate directory from the direction-independent self-calibration step above to avoid mixing up output. An example of a DD-self calibration step would look like:
+It is best to run this step in a separate directory from the direction-independent self-calibration step above to avoid mixing up output. An example of a DD self-calibration step:
 
 ```bash
-python  /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --forwidefield \
+python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imagename> --forwidefield \
     --solint-list="['1min','30min']" --soltype-list="['scalarphase','complexgain']" \
-    --nchan-list=[1,1] --soltypecycles-list=[0,1] --smoothnessconstraint-list=[100.,100.] \ 
+    --nchan-list=[1,1] --soltypecycles-list=[0,1] --smoothnessconstraint-list=[100.,100.] \
     --imsize=<set by extracted region> --uvmin=10 --multiscale --multiscale-start=0 --DDE \
-    --facetdirection=directions.txt --robust=0 --aoflagger-strategy=spikyGMRT_allvispol.lua \
-    --no-aoflaggerbeforeavg --avgfreqstep=4 <your.ms.TARGETNAME.extracted>
+    --facetdirections=directions.txt --robust=0 --aoflagger-strategy=spikyGMRT_allvispol.lua \
+    --no-aoflaggerbeforeavg --avgfreqstep=4 <your.ms.TARGETNAME>.copy.extracted
 ```
 
-An example direction.txt file:
+Here `<your.ms.TARGETNAME>.copy.extracted` stands for the extracted Measurement Set produced by the DI step; its exact name is written to `misc/extracted_ms.txt`.
+
+An example `directions.txt` file:
 ```
 #RA DEC start solints smoothness soltypelist_includedir
 232.5170019 60.4056949 0 ['1min','2min'] [75,40] [True,True] # bright source
@@ -252,7 +244,7 @@ An example direction.txt file:
 232.5042433 59.9051482 0 ['4min','30min'] [150,120] [True,True]
 ```
 
-As a general rule, pick sources with a peak flux higher than about 10 mJy for band4 observations. More information about the direction file format can be found [here](https://github.com/rvweeren/lofar_facet_selfcal/wiki/MeerKAT-processing#direction-dependent-self-calibration). Sources with a peak flux larger than 0.1 Jy or so will require more customized setting to produce the best results.
+As a general rule, pick sources with a peak flux higher than about 10 mJy for Band 4 observations. Sources with a peak flux larger than about 0.1 Jy require more customized settings to produce the best results. More information about the directions file format can be found [here](MeerKAT-processing#direction-dependent-self-calibration).
 
 ---
 
@@ -267,7 +259,7 @@ If options are not explicitly set, facetselfcal applies GMRT-related defaults:
   - Band 5 (`>= 1.0 GHz`): `0.35` arcsec
 - `--channelsout=auto`: resolves to `8` for GMRT.
 - `--fitspectralpol=auto`: derived from `channelsout`; with `channelsout=8` this becomes `fitspectralpol=5`.
-- `--robust` (if omitted): defaults to `-0.5`.
+- `--robust` (if omitted): defaults to `0.0`.
 - `--uvminim` (if omitted): defaults to `10` for non-LOFAR telescopes.
 
 Notes:
