@@ -9,6 +9,7 @@ Welcome to the lofar_facet_selfcal wiki!
    - [uGMRT processing](uGMRT-processing)
    - [ASKAP processing](ASKAP-processing)
    - [(E)VLA processing](VLA-processing)
+   - [MWA processing](MWA-processing)
 3. Run direction-independent (DI) self-calibration first.
 4. Optionally, extract a region of interest to speed up the next step (see [extraction](FACETSELFCAL-OVERVIEW#extraction-of-region-of-interest-or-splitting-corrected-data)).
 5. Run direction-dependent (DD) self-calibration with a directions file (or with automatically determined directions, where available).
