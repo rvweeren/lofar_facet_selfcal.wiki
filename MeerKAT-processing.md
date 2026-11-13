@@ -1,6 +1,11 @@
 ## Processing MeerKAT Data with facetselfcal
 
-For MeerKAT data reduction, the starting point is the SDP-calibrated products. As a first step, you need to split off the target field data. This can be done with the CASA `split()` task or using the facetselfcal function:
+There are two starting points for MeerKAT data reduction with facetselfcal:
+
+1. **The SDP-calibrated products** (calibrated by the MeerKAT SDP pipeline). Split off the target field, as described below, and continue with the self-calibration.
+2. **The raw archive data** (all fields in one Measurement Set). facetselfcal calibrates them on the calibrators itself, without CASA, with `--meerkatcal`, including the leakage and polarisation angle calibration. See [Calibrating MeerKAT archive data (`--meerkatcal`)](#calibrating-meerkat-archive-data---meerkatcal). The calibrated target MS (one per target) then goes into the self-calibration below; no splitting is needed.
+
+To start from the SDP-calibrated products, you first need to split off the target field data. This can be done with the CASA `split()` task or using the facetselfcal function:
 
 ```python
 from facetselfcal.main import *
@@ -174,7 +179,7 @@ This includes the direction in the `scalarphase` solve but excludes it from the 
 **Note:** Setting all values to `False` for a given solution type is not allowed, as there would be nothing to solve.
 
 ### Old MeerKAT L-band observations
-For older MeerKAT observations, the SDP products might not be fully calibrated; [for more information see here](https://skaafrica.atlassian.net/wiki/spaces/ESDKB/pages/338723406/SDP+pipelines+overview#History-and-Notes). This is relevant for observations before February 2020. These data can also be processed with facetselfcal, but this requires some additional steps involving a bandpass calibration and a flux-scale correction. These bandpass corrections should only be needed for old L-band observations, as UHF and S-band were not available before February 2020.
+For older MeerKAT observations, the SDP products might not be fully calibrated; [for more information see here](https://skaafrica.atlassian.net/wiki/spaces/ESDKB/pages/338723406/SDP+pipelines+overview#History-and-Notes). This is relevant for observations before February 2020. These data can also be processed with facetselfcal, but this requires some additional steps involving a bandpass calibration and a flux-scale correction. These bandpass corrections should only be needed for old L-band observations, as UHF and S-band were not available before February 2020. Alternatively, calibrate the raw archive data of such an observation with [`--meerkatcal`](#calibrating-meerkat-archive-data---meerkatcal), which needs no SDP calibration.
 
 How to obtain a bandpass and flux-scale correction:
 ```bash
@@ -205,6 +210,177 @@ python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> -
    --preapplybandpassH5-list="['/<path>/bandpass_h5/bandpass*.h5']" <yourtarget.ms>
 ```
 `--preapplybandpassH5-list` selects the bandpass correction H5 solution files. When a wildcard pattern is given, multiple H5 files can be present and, for each MS, the one closest in time is used. This is convenient if you have multiple MSs of your target field: put all the bandpass H5 solutions in one location. Likewise, if the bandpass calibrator was observed multiple times within an observing run, facetselfcal produces multiple bandpass solutions and picks the best-matching one in time for you. You can also provide a list of individual H5 files, or a single one, to force the use of specific bandpass solution file(s). This is particularly relevant if you produced a merged bandpass file; in that case, point directly to that merged file (e.g., `--preapplybandpassH5-list="['/<path>/bandpass_h5/merged_output.h5']"`) and do not use a wildcard.
+
+### Calibrating MeerKAT archive data (`--meerkatcal`)
+
+`--meerkatcal` does the calibrator-based calibration (1GC) of MeerKAT data with DP3, without CASA. It takes the archive Measurement Set with all fields and:
+
+- swaps the feeds to the IAU convention;
+- flags RFI;
+- solves the delays, bandpass, gains and, if the observed calibrators allow it, the instrumental leakage and the polarisation angle (cross-hand phase);
+- transfers the solutions to the target(s) and corrects the parallactic angle.
+
+The output is one calibrated MS per target, `targets/<target>.cal.ms`, in the sky frame, ready for the facetselfcal self-calibration. It works for the UHF, L and S bands.
+
+**Input MS requirements:**
+
+- One MS with all fields of the observation: calibrators and target(s), as exported from the SARAO archive with katdal (`mvftoms`). Already split MSs can be used as well, see [Already split MSs](#already-split-mss).
+- All four correlations (`XX, XY, YX, YY`).
+- The katdal weights (`WEIGHT_SPECTRUM`) and the scan intents of the archive (`STATE` table). The field roles are taken from the intents.
+- A bandpass calibrator: J1939-6342 or J0408-6545.
+- For the polarisation angle calibration, either a scan of 3C286 or 3C138, or autocorrelations with noise diode firings (see [Calibration levels and polarisation](#calibration-levels-and-polarisation)).
+- The channel resolution can be native or averaged by katdal, and the archive may have trimmed the band edges.
+
+Run facetselfcal with `--meerkatcal` on the archive MS, in a new, empty run directory:
+
+```bash
+python /<path>/lofar_facet_selfcal/facetselfcal.py --meerkatcal <yourarchive.ms>
+```
+
+#### Already split MSs
+
+If the archive data were already split (for example per field with CASA `split()`, or per scan), give the calibrator MSs by role and the target MSs as input:
+
+```bash
+python /<path>/lofar_facet_selfcal/facetselfcal.py --meerkatcal \
+   --meerkatcal-bpcal-ms="['J1939-6342.ms']" \
+   --meerkatcal-phasecal-ms="['J0825-5010.ms']" \
+   --meerkatcal-polcal-ms="['3C286.ms']" \
+   <yourtarget.ms>
+```
+
+You are responsible for the roles:
+- Every field in an MS gets the role of the option that MS is given with. The scan intents and the field-name options (`--meerkatcal-bpcal` etc.) are not used and cannot be combined with these options.
+- `--meerkatcal-bpcal-ms` is required. The phase and polarisation calibrators are optional, and the calibration level follows from what is given, as for the archive MS.
+- The bandpass calibrator must be J1939-6342 or J0408-6545, and the polarisation calibrator 3C286 or 3C138; both are recognised by position.
+
+A field may be spread over several MSs (for example one MS per scan), and an MS may contain several fields of the same role.
+
+All MSs must be raw data of one observation. That means the same channel frequencies and antennas, all four correlations, and feeds not yet swapped (as in the archive MS). facetselfcal stops with an error otherwise.
+- Do not average or calibrate the data before splitting.
+- Keep the flags (`keepflags=True` in CASA `split()`).
+- Without `WEIGHT_SPECTRUM` the `WEIGHT` column is used, with a warning.
+
+By default the calibrator scans are averaged to at most 4096 channels after flagging at the native resolution (`--meerkatcal-calnchan`). The target MSs are written with at most 2048 channels (`--meerkatcal-nchan`) and 8 s integrations (`--meerkatcal-timeres`). To save processing time, for example for S-band continuum work, use fewer channels:
+
+```bash
+python /<path>/lofar_facet_selfcal/facetselfcal.py --meerkatcal --meerkatcal-calnchan=1024 --meerkatcal-nchan=1024 <yourarchive.ms>
+```
+
+Keep in mind the bandwidth smearing over the field of view when you lower `--meerkatcal-nchan` (see [Direction-independent self-calibration](#direction-independent-self-calibration)).
+
+> [!WARNING]
+> `--meerkatcal` is new. It has been tested at the `full` level with celestial polarisation angle calibration in all three bands: on UHF and L-band data with 3C286 and on S-band data with 3C138. The noise diode (`--meerkatcal-angle=diode`) and `nullv` polarisation angle calibrations have only been tested on simulated data. Inspect the plots in `plots/` and the HTML report before continuing.
+
+The calibration runs in stages. A finished stage is skipped when the run is restarted in the same directory, and `--meerkatcal-stopafter=<stage>` stops after a stage. The stages are:
+
+1. **discover**: finds the band, the fields and their roles.
+   - The roles come from the scan intents, with a position match to the known calibrators as a fallback (a polarisation calibrator often has no intent). Override them with `--meerkatcal-bpcal`, `--meerkatcal-phasecal`, `--meerkatcal-polcal` and `--meerkatcal-targets`, for example `--meerkatcal-phasecal="['J0825-5010']"`.
+   - Chooses the calibration level, see [Calibration levels and polarisation](#calibration-levels-and-polarisation).
+   - For a polarisation calibrator, checks the elevation and the parallactic angle coverage of each scan.
+2. **prepare**: splits the calibrator scans and swaps the feeds. It then flags:
+   - zeros and the band edges (`--meerkatcal-edgefraction`, default 5% at each edge);
+   - known RFI ranges of each band, on all baselines;
+   - a static RFI mask on the baselines shorter than 1 km (`--meerkatcal-rfimask`, see the options below);
+   - RFI found by AOFlagger.
+
+   It then averages the calibrator scans in frequency.
+3. **bandpass**: predicts the model of the bandpass calibrator and solves on it, in order:
+   - the delays (treeMF);
+   - the phases;
+   - the bandpass (`complexgain`);
+   - amplitudes per integration.
+
+   The solve and flag cycle is repeated `--meerkatcal-flagcycles` times (default 2), with AOFlagger on the calibrated data and the residuals in between. The absolute flux scale comes from this calibrator.
+4. **leakage** (levels `leakage` and `full`): solves the instrumental leakage (D-terms) on the bandpass calibrator.
+5. **phasecal**: makes a model of each phase calibrator with a short facetselfcal run (`--no-meerkatcal-phasecal-selfcal` uses a point source instead). It then solves per scan the delays, the phases and normalised amplitudes, so the flux scale still comes from the bandpass calibrator. Without a phase calibrator only the bandpass calibration is transferred, and the time-variable gains are left to the self-calibration.
+6. **polangle** (level `full`): solves the polarisation angle (the cross-hand phase between X and Y) on 3C286 or 3C138, or from the noise diode, see below.
+7. **polcheck** (level `full`, celestial calibrator): images the calibrated polarisation calibrator in Stokes I, Q, U and V in frequency chunks. It compares the polarisation fraction and angle with the model, and warns when:
+   - the angle differs by more than 3° (5° at UHF);
+   - |V/I| exceeds 1%;
+   - the polarisation fraction differs by more than 20%.
+8. **targets**: applies all solutions to every target scan and corrects the parallactic angle (and the ionospheric Faraday rotation, if enabled). It then flags with AOFlagger and averages each scan, and concatenates the scans of each target in time into one MS, `targets/<target>.cal.ms`.
+
+The solutions go through an automatic quality check (low S/N, outliers in frequency or time, bad antennas). Data with flagged solutions are flagged. The solution plots are written to `plots/`, and the HTML report (`html_overview/`) gets a Bandpass page with all antennas overlaid and, for the levels `leakage` and `full`, a Polarisation page with the leakage, the cross-hand phase and the polarisation calibrator check. The numbers are also in `misc/meerkatcal_report.json` and `misc/meerkatcal_polcheck.json`.
+
+#### Calibration levels and polarisation
+
+`--meerkatcal-level` sets what is calibrated:
+
+- `standard`: delays, bandpass and gains only.
+- `leakage`: also the instrumental leakage, solved on the bandpass calibrator. J1939-6342 is unpolarised and preferred. J0408-6545 is polarised at the percent level; it is used (with a warning) when it is the only bandpass calibrator. With an unpolarised calibrator the leakage is known only up to an offset common to all antennas.
+- `full`: also the polarisation angle.
+- `auto` (default): `full` if a polarisation calibrator was observed or the MS has autocorrelations (noise diode), otherwise `leakage`.
+
+The source of the polarisation angle calibration is set with `--meerkatcal-angle`:
+
+- `celestial` uses 3C286 or 3C138. The polarisation angle models of both are from Perley et al. (2026, ApJS 283, 82).
+  - The polarisation fraction of 3C138 is a polynomial fit to the VLA and MeerKAT measurements in Perley et al. (2026), digitised from their figure 13 (0.56–3.95 GHz).
+  - The polarisation fraction of 3C286 is from Hugo & Perley (2024).
+  - The cross-hand phase is solved per 10 MHz (`--meerkatcal-xf-bandwidth`) and interpolated in frequency.
+  - Channels where the calibrator has too little polarised signal in the cross-hands at the observed parallactic angles are not constrained by the model. Those solutions are interpolated from the neighbouring channels (`--meerkatcal-xf-minfrac`, `--meerkatcal-xf-interpolate`).
+- `diode` uses the noise diode signal in the autocorrelations, with the diode-to-sky correction of the MeerKAT SDP calibration pipeline (`--meerkatcal-diode-skyspline`). The MS must contain autocorrelations from times when the diode fired during calibrator scans. These times are found automatically, or can be given with `--meerkatcal-diode-times`.
+- `nullv` assumes Stokes V = 0 on a polarised field.
+- `auto` (default) is `celestial` if a polarisation calibrator was observed, otherwise `diode`.
+
+The ionospheric Faraday rotation is not corrected by default. `--meerkatcal-ionorm` corrects it with spinifex (from IONEX maps), and `--meerkatcal-rmfile=<file>` uses your own rotation measures instead, for example from ALBUS; giving the file switches the correction on.
+- The file is plain text with the columns time (MJD seconds), RM (rad/m²) and, optionally, the field name.
+- On the test data, the variation of the spinifex RM over a night was not supported by the data and made the polarisation angles worse. That is why the correction is off by default.
+
+#### Output and self-calibration
+
+The target MSs in `targets/` (one per target, `targets/<target>.cal.ms`) are calibrated and in the sky frame: the parallactic angle is corrected, and the ionospheric Faraday rotation too if it was enabled. They contain the calibrated data in the `DATA` column and are Dysco compressed.
+- Each MS holds all scans of its target, with time gaps where other fields were observed. facetselfcal splits it at those gaps by itself (see `--timesplitbefore`).
+- To get one MS per target scan instead (`targets/<target>.scanNNN.cal.ms`), use `--no-meerkatcal-target-concat`.
+- Dysco stores one weight for all correlations. To keep the weights exact and separate per correlation, at about twice the disk space, use `--meerkatcal-target-exactweights`.
+- The weights follow the katdal convention (1/σ² of the complex visibility), which is a factor 2 smaller than the CASA (`statwt`) convention. For imaging only relative weights matter. When combining with data from other telescopes, rescale them.
+
+Then self-calibrate the target:
+
+```bash
+python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> --auto targets/<target>.cal.ms
+```
+
+and continue as described in [Direction-independent self-calibration](#direction-independent-self-calibration). For polarisation work, keep to the scalar solution types of `--auto` (`scalarphase`, `scalarcomplexgain`). In the sky frame, diagonal or full-Jones solves of linear feeds no longer correspond to the feed gains, because the parallactic angle rotation does not commute with them.
+
+#### Options
+
+Field roles:
+- Archive MS: `--meerkatcal-bpcal`, `--meerkatcal-phasecal`, `--meerkatcal-polcal`, `--meerkatcal-targets` (lists of field names).
+- Already split MSs: `--meerkatcal-bpcal-ms`, `--meerkatcal-phasecal-ms`, `--meerkatcal-polcal-ms` (lists of MSs; the target MSs are the input).
+
+Calibration:
+- `--meerkatcal-level` (`auto`, `standard`, `leakage`, `full`) and `--meerkatcal-angle` (`auto`, `celestial`, `diode`, `nullv`), see above.
+- `--meerkatcal-flagcycles` (default 2): solve and flag cycles on the calibrators.
+- `--meerkatcal-leakage-bandwidth` (MHz, default 0 = one solution per channel) and `--meerkatcal-xf-bandwidth` (MHz, default 10): bandwidth per leakage and per cross-hand phase solution.
+- `--meerkatcal-xf-minfrac`: minimum fraction of the polarised signal of the polarisation calibrator in the feed-frame cross-hands for a cross-hand phase solution. Below it, a small error in the model angle or the ionospheric RM can flip the solution by 180°. The default depends on frequency.
+- `--[no-]meerkatcal-xf-interpolate` (default on): interpolate flagged cross-hand phase solutions in frequency instead of flagging the data.
+- `--[no-]meerkatcal-phasecal-selfcal` (default on): model the phase calibrator with a short facetselfcal run. `--meerkatcal-phasecal-nchan` (default 1024) sets the channel resolution of that run.
+
+Noise diode: `--meerkatcal-diode-times` (diode-on time ranges, otherwise found automatically), `--meerkatcal-diode-minjump` (detection threshold), `--[no-]meerkatcal-diode-skyspline`.
+
+Ionosphere: `--meerkatcal-ionorm`, `--meerkatcal-rmfile`, see above.
+
+Flagging:
+- `--meerkatcal-edgefraction` (default 0.05).
+- `--meerkatcal-rfimask`: the static RFI mask flagged on the baselines shorter than 1 km.
+  - `sdp` (default): the MeerKAT SDP pipeline mask (GSM 935–960 MHz, GNSS 1146–1301 MHz and 1519–1608 MHz).
+  - `caracal`: the more aggressive caracal L-band mask, about 40% of L-band on those baselines.
+  - `none`.
+
+  The band edges and the band-specific RFI ranges are flagged on all baselines regardless.
+
+Resolution: `--meerkatcal-calnchan` (default 4096), `--meerkatcal-nchan` (default 2048), `--meerkatcal-timeres` (s, default 8), `--meerkatcal-target-exactweights`. A value of 0 keeps the native resolution.
+
+Target output: `--[no-]meerkatcal-target-concat` (default on): one MS per target with its scans concatenated in time, or one MS per target scan. A restart of a finished run in the same directory concatenates the per-scan MSs it wrote.
+
+Restarting: `--meerkatcal-stopafter` (`discover`, `prepare`, `bandpass`, `leakage`, `phasecal`, `polangle`, `polcheck` or `targets`).
+
+`--meerkatcal-weightgain` (normally not to be used) is only for data with a known array-wide gain problem: target amplitudes that jump or ramp by the same factor on all baselines, within and between scans.
+- It divides out a time-variable gain, common to all antennas, channels and polarisations, that is measured per integration from the archive weights. The weights follow the raw system gain.
+- The absolute flux scale still comes from the bandpass calibrator. Because the weights also follow the system temperature (elevation, a bright source in the beam), the correction adds gain errors of typically 1–2%.
+- It must be given from the start of a run.
+
 
 ---
 
@@ -238,6 +414,15 @@ When using `--auto` on MeerKAT, additional settings are applied:
 - for non-bandpass runs, it can also enable `--autofrequencyaverage`, `--multiscale`, and `--mask-extended` when not explicitly set by the user.
 - if `--imsize` is not set and `--auto` is used in DI (non-DDE) mode, `--imsize` defaults to `12000`.
 - if `--start=0` and `--stop` is not set, `--stop` defaults to `3` in DI mode (`4` when `--preapplybandpassH5-list` is used, and up to `6` when very high dynamic-range data are detected) and to `5` in DD mode.
+
+With `--meerkatcal` (see [Calibrating MeerKAT archive data](#calibrating-meerkat-archive-data---meerkatcal)), the defaults are:
+
+- `--meerkatcal-level=auto` and `--meerkatcal-angle=auto`: the highest calibration level the observed calibrators allow.
+- Calibrator scans averaged to at most 4096 channels; target MSs written with at most 2048 channels and 8 s integrations, Dysco compressed, one MS per target (scans concatenated in time).
+- 5% of the band flagged at each edge, the `sdp` static RFI mask on baselines shorter than 1 km, and 2 solve and flag cycles on the calibrators.
+- Leakage solved per channel; cross-hand phase solved per 10 MHz and interpolated.
+- Phase calibrator model from a short facetselfcal run at 1024 channels.
+- No ionospheric Faraday rotation correction.
 
 Notes:
 
