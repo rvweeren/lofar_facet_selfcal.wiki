@@ -35,7 +35,7 @@ For the UHF and L bands, automated processing is available (for S-band, see the 
 python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> --auto <yourtarget.ms>
 ```
 
-You can pass more than one target-field MS, provided that the pointing/phase centers are identical. You can combine the above with the extract option if you already know the required box size (see the [extraction section](FACETSELFCAL-OVERVIEW#extraction-options-in-facetselfcal)). For example:
+You can pass more than one target-field MS, provided that the pointing/phase centers are identical. For target MSs calibrated with `--meerkatcal`, including the polarisation angle, `--auto` also aligns the polarisation angles within and between observations (see [Polarisation-angle alignment in `--auto`](#polarisation-angle-alignment-in---auto)). You can combine the above with the extract option if you already know the required box size (see the [extraction section](FACETSELFCAL-OVERVIEW#extraction-options-in-facetselfcal)). For example:
 
 ```bash
 python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> --auto --remove-outside-center --remove-outside-center-box=2.5 <yourtarget.ms>
@@ -343,6 +343,50 @@ python /<path>/lofar_facet_selfcal/facetselfcal.py -i <imageDI_yourtargetname> -
 
 and continue as described in [Direction-independent self-calibration](#direction-independent-self-calibration). For polarisation work, keep to the scalar solution types of `--auto` (`scalarphase`, `scalarcomplexgain`). In the sky frame, diagonal or full-Jones solves of linear feeds no longer correspond to the feed gains, because the parallactic angle rotation does not commute with them.
 
+#### Polarisation-angle alignment in `--auto`
+
+The polarisation angle calibrated by `--meerkatcal` still changes during an observation with the ionospheric Faraday rotation, and differs between observations. On targets calibrated with a polarisation angle, the direction-independent `--auto` run therefore adds the solution type `polalign` in its last two cycles.
+- Per MS it solves a rotation of the polarisation angle, ψ0 + RM(t) λ², common to all antennas. The solve is against a Stokes Q/U model of the inner part of the field (within 0.3 HPBW).
+- This removes the change of the RM during each observation, and aligns the angles of several observations (target MSs of different nights) with each other.
+- Stokes I is not affected.
+
+See the [polalign documentation](https://github.com/rvweeren/lofar_facet_selfcal/blob/main/submods/documentation/polalign.md) for the details.
+
+`polalign` is added when:
+- every input MS is a `--meerkatcal` target MS with a calibrated polarisation angle: level `full`, from a polarisation calibrator, the noise diode or `nullv`. facetselfcal reads this from the MS keywords, so data calibrated otherwise (SDP products, CASA) do not get it;
+- the run is direction independent, without `--bandpass`, `--stack`, `--docircular` or `--dolinear`;
+- the data do not contain a polalign correction yet (see below);
+- the image (`--imsize` × `--pixelscale`) covers the model radius. A small image, for example `--imsize=512` on a compact target, would cut off the model;
+- at S-band: there is more than one observation.
+
+The terminal and the log say whether `polalign` was added, and if not, why.
+
+Settings per band (all other `polalign` options keep their defaults, with one ψ0 per observation):
+
+| Band | RM solution interval |
+| --- | --- |
+| UHF (below 1 GHz) | 10 min |
+| L (1–1.7 GHz) | 20 min |
+| S (1.7 GHz and above) | one RM per MS |
+
+At S-band the ionospheric Faraday rotation changes the angle by less than about a degree during an observation, so `polalign` only aligns observations with each other there; with a single S-band observation it is not added.
+
+Cycles:
+- With the default `--stop=3`, `polalign` is solved in cycles 1 and 2.
+- With high dynamic range data, where `--stop` is raised to 6, it is solved in cycles 4 and 5.
+- Until it has been solved once, its first cycle follows changes of `--stop` during the run, including `misc/stop` requests.
+
+The Q/U model image is sized from the model radius instead of `--imsize`: about 2600–3200 pixels at the default pixel scales instead of 12000. `--polalign-imsize` sets it.
+
+The alignment is done once per data set:
+- MSs extracted with `--remove-outside-center` after a run with `polalign`, and MSs to which `--preapplyH5-list` applied `polalign` solutions, carry the MS keyword `POLALIGN_APPLIED`.
+- A later `--auto` run on them does not add `polalign` again. An example is a DI `--auto` run on the extracted MS after the DD self-calibration, whose field is also much smaller.
+- `--auto --DDE` never adds `polalign`.
+
+Switches:
+- `--no-auto-polalign` switches it off.
+- `--auto-polalign` adds it also on data with `POLALIGN_APPLIED` or with a small image. It does not add it on data without a calibrated polarisation angle.
+
 #### Options
 
 Field roles:
@@ -413,6 +457,7 @@ When using `--auto` on MeerKAT, additional settings are applied:
 - enables `--auto-flag-antennas` (if not set by user)
 - for non-bandpass runs, it can also enable `--autofrequencyaverage`, `--multiscale`, and `--mask-extended` when not explicitly set by the user.
 - if `--imsize` is not set and `--auto` is used in DI (non-DDE) mode, `--imsize` defaults to `12000`.
+- in DI mode on `--meerkatcal` targets with a calibrated polarisation angle, adds the solution type `polalign` in the last two cycles (see [Polarisation-angle alignment in `--auto`](#polarisation-angle-alignment-in---auto)); `--no-auto-polalign` switches it off.
 - if `--start=0` and `--stop` is not set, `--stop` defaults to `3` in DI mode (`4` when `--preapplybandpassH5-list` is used, and up to `6` when very high dynamic-range data are detected) and to `5` in DD mode.
 
 With `--meerkatcal` (see [Calibrating MeerKAT archive data](#calibrating-meerkat-archive-data---meerkatcal)), the defaults are:
